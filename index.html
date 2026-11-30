@@ -439,6 +439,82 @@ body.show-tables .data-table { display: block; }
 .footnote { font-size: 11.5px; color: var(--text-muted); line-height: 1.65; }
 .footnote strong { color: var(--text-secondary); }
 
+/* ── 折叠场景地图（预设场景与当前所处位置） ─────────────────────────── */
+.sc-head {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 8px; padding-top: 12px;
+}
+.sc-head-hint { font-size: 11.5px; color: var(--text-muted); }
+.sc-sum-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  background: var(--surface-2); color: var(--text-secondary); margin-left: 8px;
+}
+.sc-sum-pill[data-tone="good"] { background: var(--good-bg); color: var(--good); }
+.sc-sum-pill[data-tone="warn"] { background: var(--warn-bg); color: var(--warn); }
+.sc-now {
+  margin: 10px 0 12px; padding: 10px 12px; border-radius: 9px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3px solid var(--text-muted); font-size: 12px; color: var(--text-secondary); line-height: 1.65;
+}
+.sc-now[data-tone="good"] { border-left-color: var(--good); background: color-mix(in srgb, var(--good-bg) 55%, var(--surface-2)); }
+.sc-now[data-tone="warn"] { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn-bg) 55%, var(--surface-2)); }
+.sc-now b { color: var(--text-primary); font-weight: 600; }
+.sc-grid {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.sc-card {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 11px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  --sc-tone: var(--text-muted);
+}
+.sc-card[data-tone="good"] { --sc-tone: var(--good); }
+.sc-card[data-tone="warn"] { --sc-tone: var(--warn); }
+.sc-card.is-now {
+  background: var(--surface-1); border-color: var(--sc-tone);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sc-tone) 26%, transparent);
+}
+.sc-card.is-past { opacity: .76; }
+.sc-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.sc-step { font-family: var(--mono); font-size: 10.5px; color: var(--text-muted); }
+.sc-tag {
+  font-size: 10.5px; font-weight: 600; padding: 1.5px 7px; border-radius: 999px;
+  background: var(--surface-1); color: var(--text-muted); border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.sc-card.is-now .sc-tag {
+  background: var(--neut-bg); color: var(--text-primary); border-color: var(--border-strong);
+}
+.sc-card.is-now[data-tone="good"] .sc-tag {
+  background: var(--good-bg); color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, transparent);
+}
+.sc-card.is-now[data-tone="warn"] .sc-tag {
+  background: var(--warn-bg); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+}
+.sc-card.is-past .sc-tag { color: var(--good); border-color: color-mix(in srgb, var(--good) 35%, transparent); }
+.sc-badge-row { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.sc-badge {
+  font-size: 12px; font-weight: 700; color: var(--sc-tone);
+}
+.sc-card[data-tone="neut"] .sc-badge { color: var(--text-primary); }
+.sc-verdict { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+.sc-line { font-size: 11.5px; color: var(--text-secondary); line-height: 1.55; }
+.sc-line b { color: var(--text-primary); font-weight: 600; }
+.sc-rules {
+  margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border);
+  display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+.sc-rule {
+  display: flex; align-items: flex-start; gap: 6px; font-size: 11px; color: var(--text-muted);
+  background: var(--surface-2); border-radius: 7px; padding: 6px 8px; line-height: 1.45;
+}
+.sc-rule .sd { width: 7px; height: 7px; border-radius: 50%; margin-top: 4px; flex: none; background: var(--text-muted); }
+.sc-rule[data-s="ok"]  .sd { background: var(--good); }
+.sc-rule[data-s="mid"] .sd { background: var(--warn); }
+.sc-rule[data-s="no"]  .sd { background: var(--bad); }
+.sc-rule b { color: var(--text-secondary); font-weight: 600; }
+
 @keyframes flash-up   { from { background: color-mix(in srgb, var(--up) 22%, transparent); } to { background: transparent; } }
 @keyframes flash-down { from { background: color-mix(in srgb, var(--down) 22%, transparent); } to { background: transparent; } }
 .flash-up   { animation: flash-up .5s ease-out; border-radius: 4px; }
@@ -695,10 +771,34 @@ body.show-tables .data-table { display: block; }
     </div>
   </section>
 
+  <!-- ══ 折叠场景地图（全部预设场景与当前所处位置，默认收起） ══ -->
+  <details class="drawer" id="scenarioDrawer">
+    <summary>
+      <span>
+        <strong>全部预设场景与当前所处位置</strong>
+        <span class="sc-sum-pill" id="scSumPill" data-tone="neut" data-f="sc.summary">读取中…</span>
+      </span>
+      <span>展开查看全部场景 ▾</span>
+    </summary>
+    <div class="drawer-body">
+      <div class="sc-head">
+        <span class="sc-head-hint">从左到右按见底/触发进度排列，高亮卡片即当前所处场景</span>
+        <div class="seg" id="scenarioTab">
+          <button type="button" data-sc="btc" class="is-on">① 比特币现货 (4档)</button>
+          <button type="button" data-sc="gold">② 黄金波段 (4档)</button>
+          <button type="button" data-sc="hv">③ 减半2倍 (6档)</button>
+        </div>
+      </div>
+      <div class="sc-now" id="scNowBox" data-tone="neut">正在计算当前所处阶段与下一档差距…</div>
+      <div class="sc-grid" id="scGrid"></div>
+      <div class="sc-rules" id="scRules"></div>
+    </div>
+  </details>
+
   <!-- ══ 折叠数据源与口径说明（默认收起，保持页面极简） ══ -->
   <details class="drawer" id="statusDrawer">
     <summary>
-      <span><strong>数据源状态与口径说明</strong>（全部免费公开直连 · 零后端）</span>
+      <span><strong>数据源状态与口径说明</strong>（边缘代理 / 直连自适应）</span>
       <span data-f="src.detail">点击展开 ▾</span>
     </summary>
     <div class="drawer-body">
@@ -1521,7 +1621,9 @@ body.show-tables .data-table { display: block; }
     oiLongMetric: 'drop', oiLongYears: 0,
     sentMetric: 'funding',
     goldTrendMetric: 'price', goldTrendYears: 2,
-    cotMetric: 'net', cotYears: 0
+    cotMetric: 'net', cotYears: 0,
+    scenarioTab: 'btc', scKey: '',
+    sc: { btc: null, gold: null, hv: null }
   };
 
   function set(n, txt) { const e = fld(n); if (e && e.textContent !== txt) e.textContent = txt; }
@@ -1686,19 +1788,22 @@ body.show-tables .data-table { display: block; }
     set('dc.btc.prog', `${okN} / 5 达标`);
     const bar = fld('dc.btc.bar'); if (bar) bar.style.width = `${(okN / 5) * 100}%`;
 
-    let tone = 'neut', badge = '观望', verdict = '尚未见底 · 继续等待', action = '估值与杠杆均未到位，耐心观望，不急于抄底。';
+    let scId = 'wait', tone = 'neut', badge = '观望', verdict = '尚未见底 · 继续等待', action = '估值与杠杆均未到位，耐心观望，不急于抄底。';
     if (okN >= 4 && r1.s === 'ok' && r2.s !== 'no') {
-      tone = 'good'; badge = '真底共振'; verdict = '高赔率大底 · 可分批重仓';
+      scId = 'bottom'; tone = 'good'; badge = '真底共振'; verdict = '高赔率大底 · 可分批重仓';
       action = '<b>建议：</b>估值、杠杆出清与恐慌情绪已形成共振，可按计划分批买入现货；右侧确认看站稳 20 日均线。';
     } else if ((r1.s === 'ok' || okN >= 3) && r2.s === 'no') {
-      tone = 'warn'; badge = '左侧低估'; verdict = '已入低估区 · 等杠杆出清';
+      scId = 'left'; tone = 'warn'; badge = '左侧低估'; verdict = '已入低估区 · 等杠杆出清';
       action = `<b>建议：</b>价格与情绪已经很便宜，但合约杠杆仅清掉 ${drop != null ? drop.toFixed(0) : '—'}%（车还重），谨防插针扫杠杆；<b>只适合小仓定投现货</b>，重仓等持仓回撤扩大或站稳 20 日线。`;
     } else if (okN >= 3 || (r1.s === 'ok' && r2.s === 'ok')) {
-      tone = 'warn'; badge = '筑底中'; verdict = '底部特征显现 · 差右侧确认';
+      scId = 'base'; tone = 'warn'; badge = '筑底中'; verdict = '底部特征显现 · 差右侧确认';
       action = '<b>建议：</b>核心底牌大多到位，可开始左侧分批布局现货，同时跟踪美盘 Coinbase 溢价转正与站上 20 日均线。';
     }
     card.dataset.tone = tone;
     set('dc.btc.badge', badge); set('dc.btc.verdict', verdict); setHtml('dc.btc.action', action);
+
+    S.sc.btc = { id: scId, tone, badge, verdict, okN, drop, mayer, rows };
+    syncScenarioUI();
 
     const bits = [];
     if (S.stableTrad != null) bits.push(`<span>传统稳定币干火药 <b>$${F.big(S.stableTrad)}</b>${S.stableDeltaTxt ? ` (${S.stableDeltaTxt})` : ''}</span>`);
@@ -1766,19 +1871,22 @@ body.show-tables .data-table { display: block; }
     set('dc.gold.prog', `${okN} / 4 达标`);
     const bar = fld('dc.gold.bar'); if (bar) bar.style.width = `${(okN / 4) * 100}%`;
 
-    let tone = 'neut', badge = '观望', verdict = '尚未见底 · 继续观望', action = '金价未深调且投机仓位未出清，继续等待更好位置。';
+    let scId = 'wait', tone = 'neut', badge = '观望', verdict = '尚未见底 · 继续观望', action = '金价未深调且投机仓位未出清，继续等待更好位置。';
     if (r1.s === 'ok' && r2.s !== 'no' && r3.s === 'ok' && r4.s !== 'no') {
-      tone = 'good'; badge = '底部确认'; verdict = '车轻企稳 · 可分批进场';
+      scId = 'bottom'; tone = 'good'; badge = '底部确认'; verdict = '车轻企稳 · 可分批进场';
       action = '<b>建议：</b>价格跌幅、投机出清与止跌信号共振，可分批布局黄金。';
     } else if (r1.s === 'ok' && (r2.s === 'no' || r3.s === 'no')) {
-      tone = 'warn'; badge = '深调待清'; verdict = '价格已跌深 · 等投机盘出清';
+      scId = 'deep'; tone = 'warn'; badge = '深调待清'; verdict = '价格已跌深 · 等投机盘出清';
       action = `<b>建议：</b>金价回撤已够深，但 CFTC 基金车仍偏重${cm && cm.quad && cm.quad.text === '空头在加码' ? '且上周空头仍在加码' : ''}、尚未站回 20 日线（${gv ? F.usd(gv.ma20, 0) : '—'}），<b>先看戏，等投机盘继续撤退 + 站稳 20 日线再动手</b>。`;
     } else if (okN >= 2) {
-      tone = 'warn'; badge = '观察区'; verdict = '部分信号到位 · 等右侧企稳';
+      scId = 'watch'; tone = 'warn'; badge = '观察区'; verdict = '部分信号到位 · 等右侧企稳';
       action = '<b>建议：</b>持续跟踪每周六凌晨 CFTC 净仓位变化及金价能否站稳 20 日线。';
     }
     card.dataset.tone = tone;
     set('dc.gold.badge', badge); set('dc.gold.verdict', verdict); setHtml('dc.gold.action', action);
+
+    S.sc.gold = { id: scId, tone, badge, verdict, okN, ddLive, cm, rows };
+    syncScenarioUI();
 
     const mb = [];
     if (cm) mb.push(`<span>CFTC 截至 <b>${fmtYmd(cm.t)}</b> (${cm.ago}天前) · 折合 <b>${cm.tonnes} 吨</b> · 总持仓 <b>${wan(cm.oi)}张</b></span>`);
@@ -1873,30 +1981,34 @@ body.show-tables .data-table { display: block; }
     const bar = fld('dc.hv.bar'); if (bar) bar.style.width = `${(okN / 6) * 100}%`;
 
     const mustOk = rows[0].s === 'ok' && rows[1].s === 'ok' && rows[4].s === 'ok';
-    let tone = 'neut', badge = '未到窗口', verdict = `还没到时间 · 等 ${Math.ceil(hv.days)} 天`, action;
+    let scId = 'pre', tone = 'neut', badge = '未到窗口', verdict = `还没到时间 · 等 ${Math.ceil(hv.days)} 天`, action;
     if (hv.before) {
+      scId = 'pre';
       const carrier = (avg7dAnn != null && S.basis)
         ? (S.basis.ann < avg7dAnn ? `当前季度合约基差 (${F.pct(S.basis.ann, 1)}) 比永续 (${F.pct(avg7dAnn, 1)}) 更省成本。` : `当前永续年化 (${F.pct(avg7dAnn, 1)}) 低于季度基差 (${F.pct(S.basis.ann, 1)})。`)
         : '';
       action = `<b>建议：</b>当前不考虑减半 2 倍仓，只用上方①卡做现货判断。${carrier}`;
     } else if (since > HV_WINDOW && rows[1].s !== 'ok') {
-      badge = '窗口关闭'; verdict = '本轮未回调 · 用 1 倍现货';
+      scId = 'closed'; badge = '窗口关闭'; verdict = '本轮未回调 · 用 1 倍现货';
       action = '<b>建议：</b>减半已超 180 天未跌够 20%，切勿为了上杠杆硬等，优先 1 倍现货参与。';
     } else if (mustOk && rows[5].s === 'ok') {
-      tone = 'good'; badge = '进场绿灯'; verdict = '满足进场 · 可分批开 2 倍';
+      scId = 'go'; tone = 'good'; badge = '进场绿灯'; verdict = '满足进场 · 可分批开 2 倍';
       action = `<b>建议：</b>必选 ①②⑤ 与安全阀 ⑥ 全部达标，先开计划仓位一半（强平约 ${F.usd(liq, 0)}），站回减半前高收 ${preHi ? F.usd(preHi.c, 0) : ''} 再加另一半。`;
     } else if (mustOk) {
-      tone = 'warn'; badge = '安全阀告警'; verdict = '形态达标 · 建议降倍至 1.5×';
+      scId = 'caution'; tone = 'warn'; badge = '安全阀告警'; verdict = '形态达标 · 建议降倍至 1.5×';
       action = '<b>建议：</b>必选条件达标，但第 ⑥ 条安全防线未过，谨防插针强平或美元急涨冲击，建议降低杠杆倍数。';
     } else if (rows[1].s === 'ok') {
-      tone = 'warn'; badge = '回调到位'; verdict = '跌幅够了 · 等收盘止跌';
+      scId = 'pullback'; tone = 'warn'; badge = '回调到位'; verdict = '跌幅够了 · 等收盘止跌';
       action = '<b>建议：</b>已经跌超 20%，耐心等第 ⑤ 条「低点后 14 天不创新低 + 昨收站上 20 日线」出现。';
     } else {
-      badge = '观察窗口'; verdict = `减半后第 ${since} 天 · 跌幅不足`;
+      scId = 'watch'; badge = '观察窗口'; verdict = `减半后第 ${since} 天 · 跌幅不足`;
       action = `<b>建议：</b>回调还不到 20%，继续等待（距窗口结束还有 ${Math.max(0, HV_WINDOW - since)} 天）。`;
     }
     card.dataset.tone = tone;
     set('dc.hv.badge', badge); set('dc.hv.verdict', verdict); setHtml('dc.hv.action', action);
+
+    S.sc.hv = { id: scId, tone, badge, verdict, okN, hv, since, dd, rows };
+    syncScenarioUI();
 
     /* 复盘 Tab 内的成本明细 */
     const cRows = [];
@@ -1911,6 +2023,213 @@ body.show-tables .data-table { display: block; }
       cRows.push(`<li><b>跨市场波动率温度</b>：${vt.join(' · ')}。</li>`);
     }
     if (cRows.length) setHtml('hv.costBox', cRows.join(''));
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     折叠场景地图：全部预设场景、当前所处位置与下一档差距
+     ══════════════════════════════════════════════════════════════ */
+  const SCENARIO_DEFS = {
+    btc: {
+      label: '① 比特币',
+      items: [
+        {
+          id: 'wait', step: '阶段 1/4', badge: '观望', verdict: '尚未见底 · 继续等待', tone: 'neut',
+          cond: '5 项条件达标 < 3 项，且价格未进入低估区（Mayer > 0.85 且高于 200 周线 5% 以上）。',
+          act: '估值与杠杆均未到位，耐心观望，不急于抄底。'
+        },
+        {
+          id: 'left', step: '阶段 2/4', badge: '左侧低估', verdict: '已入低估区 · 等杠杆出清', tone: 'warn',
+          cond: '价格已入低估（Mayer ≤ 0.85 或近/破 200 周线）或达标 ≥ 3 项，但合约杠杆尚未出清（持仓较 1 年高点回撤 < 20%）。',
+          act: '价格与情绪已便宜，但车还重、谨防插针扫杠杆；只适合小仓定投现货，重仓等持仓回撤扩大或站稳 20 日线。'
+        },
+        {
+          id: 'base', step: '阶段 3/4', badge: '筑底中', verdict: '底部特征显现 · 差右侧确认', tone: 'warn',
+          cond: '达标 ≥ 3 项且杠杆至少部分出清（回撤 ≥ 20%），或「价格够便宜 + 杠杆清干净（回撤 ≥ 35%）」同时绿灯（但未满 4 项共振）。',
+          act: '核心底牌大多到位，可开始左侧分批布局现货，同时跟踪美盘 Coinbase 溢价转正与收盘站上 20 日线。'
+        },
+        {
+          id: 'bottom', step: '阶段 4/4', badge: '真底共振', verdict: '高赔率大底 · 可分批重仓', tone: 'good',
+          cond: '5 项条件达标 ≥ 4 项，且必须满足「价格够便宜（绿灯）」+「杠杆非未出清（回撤 ≥ 20%）」。',
+          act: '估值、杠杆出清与恐慌情绪形成共振，可按计划分批重仓现货；右侧确认看站稳 20 日均线。'
+        }
+      ],
+      thresholds: [
+        '价格够便宜：Mayer ≤ 0.85 或 ≤ 200W×1.05（绿）；≤ 1.05（黄）',
+        '杠杆清干净：持仓较 1 年高点回撤 ≥ 35%（绿）；20–35%（黄）；< 20%（红）',
+        '情绪够恐慌：恐贪指数 ≤ 25（绿）；26–40（黄）；> 40（红）',
+        '费率冷/矿工投降：年化费率 ≤ 5% 或 30D<60D 算力（绿）；≤ 11%（黄）',
+        '美盘接盘 & 止跌：Coinbase 溢价 ≥ +0.02% 且昨收 > 20D 线（绿）；满足其一（黄）'
+      ]
+    },
+    gold: {
+      label: '② 黄金',
+      items: [
+        {
+          id: 'wait', step: '阶段 1/4', badge: '观望', verdict: '尚未见底 · 继续观望', tone: 'neut',
+          cond: '4 项条件达标 < 2 项，且价格未深调（回撤未达 −15% 且在 200 日线上方）。',
+          act: '金价未深调且投机仓位未出清，继续等待更好位置。'
+        },
+        {
+          id: 'watch', step: '阶段 2/4', badge: '观察区', verdict: '部分信号到位 · 等右侧企稳', tone: 'warn',
+          cond: '4 项条件达标 ≥ 2 项，但尚未形成深调或完整共振。',
+          act: '持续跟踪每周六凌晨 CFTC 净仓位变化及金价能否站稳 20 日线。'
+        },
+        {
+          id: 'deep', step: '阶段 3/4', badge: '深调待清', verdict: '价格已跌深 · 等投机盘出清', tone: 'warn',
+          cond: '价格已跌够深（较 1 年高点回撤 ≥ 15% 或破 200 日线），但 CFTC 基金车仍偏重或空头仍在加码。',
+          act: '先看戏，等投机盘继续撤退 + 站稳 20 日线再动手。'
+        },
+        {
+          id: 'bottom', step: '阶段 4/4', badge: '底部确认', verdict: '车轻企稳 · 可分批进场', tone: 'good',
+          cond: '价格跌够深（绿）+ 基金车非偏重（绿/黄）+ 空头停止加码（绿）+ 20 日线/美元顺风非全逆（绿/黄）。',
+          act: '价格跌幅、投机出清与止跌信号共振，可分批布局黄金。'
+        }
+      ],
+      thresholds: [
+        '价格跌够深：距 1 年高点 ≤ −15% 或破 200D 线（绿）；≤ −8%（黄）',
+        '基金投机车够轻：CFTC 净多占总持仓 ≤ 17%（绿）；17–24%（黄）；> 24%（红）',
+        '空头停止加码：新资金买入 / 多头割肉（绿）；空头平仓（黄）；空头加码（红）',
+        '站上 20 日线 & 美元顺风：昨收 ≥ 20D 线且美元指数 30 日 ≤ +1%（绿）；满足其一（黄）'
+      ]
+    },
+    hv: {
+      label: '③ 减半 2 倍',
+      items: [
+        {
+          id: 'pre', step: '阶段 1/5', badge: '未到窗口', verdict: '减半前等待', tone: 'neut',
+          cond: '当前区块高度尚未到达第 1,050,000 区块（第五次减半）。',
+          act: '不考虑减半 2 倍仓，只用 ① 卡做现货判断。'
+        },
+        {
+          id: 'watch', step: '阶段 2/5', badge: '观察窗口', verdict: '减半后 180 天内 · 跌幅不足', tone: 'neut',
+          cond: '已进入减半后 180 天窗口，但较减半前 90 天高收最大回调尚不足 20%。',
+          act: '继续等待，观察是否出现历史级别的减半后洗盘。'
+        },
+        {
+          id: 'pullback', step: '阶段 3/5', badge: '回调到位', verdict: '跌幅够了 · 等收盘止跌', tone: 'warn',
+          cond: '减半后 180 天内已跌超 20%，但尚未满足第 ⑤ 条（低点后 14 天不创新低且昨收站上 20 日线）。',
+          act: '耐心等待右侧收盘止跌确认，避免接飞刀。'
+        },
+        {
+          id: 'caution', step: '阶段 4/5', badge: '安全阀告警', verdict: '形态达标 · 建议降倍至 1.5×', tone: 'warn',
+          cond: '必选 ①②⑤ 全部绿灯，但第 ⑥ 条安全阀未过（强平高于 200W、美元急涨 ≥ 4% 或恐慌指数 ≥ 28）。',
+          act: '谨防插针强平或宏观流动性冲击，降低杠杆至 1.5× 或先用现货。'
+        },
+        {
+          id: 'go', step: '阶段 5/5', badge: '进场绿灯', verdict: '满足进场 · 可分批开 2 倍', tone: 'good',
+          cond: '必选 ①②⑤ 与安全阀 ⑥ 全部绿灯达标。',
+          act: '先开计划仓位一半，站回减半前高收再加另一半；跌破确认低点收盘果断降回现货。'
+        },
+        {
+          id: 'closed', step: '分支退出', badge: '窗口关闭', verdict: '本轮未回调 · 用 1 倍现货', tone: 'neut', branch: true,
+          cond: '减半已超 180 天且始终未跌够 20%。',
+          act: '本轮未出现减半后深蹲，切勿为上杠杆硬等，优先 1 倍现货参与。'
+        }
+      ],
+      thresholds: [
+        '① 减半后 180 天内（必选）：区块达到 1,050,000 后 0–180 天',
+        '② 较前 90 天高收跌 ≥ 20%（必选）：按 UTC 已收盘日线计算',
+        '③ 合约杠杆少 ≥ 20%（加分项）：持仓较 1 年高点回撤 ≥ 20%',
+        '④ 费率低且基差不热（加分项）：7 日年化费率 ≤ 11% 且季度基差 ≤ 15%',
+        '⑤ 止跌 14 天且站上 20 日线（必选）：确认低点已过 ≥ 14 天且昨收 > 20D 线',
+        '⑥ 强平/美元/恐慌防线（安全阀）：强平 < 200W 线、美元 30 日 < +4%、恐慌指数 < 28'
+      ]
+    }
+  };
+
+  function buildScenarioNowHtml(tab, sc) {
+    if (!sc) return '正在读取实时数据以定位当前场景…';
+    if (tab === 'btc') {
+      const idxMap = { wait: 1, left: 2, base: 3, bottom: 4 };
+      const idx = idxMap[sc.id] || 1;
+      const dropTxt = sc.drop != null ? `${sc.drop.toFixed(0)}%` : '读取中';
+      const notOk = (sc.rows || []).filter(r => r.s !== 'ok').map(r => r.t).join('、') || '无';
+      if (sc.id === 'left') {
+        const need20 = sc.drop != null ? `（还差约 <b>${Math.max(0, 20 - sc.drop).toFixed(0)}</b> 个百分点）` : '';
+        return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>——5 项中已有 <b>${sc.okN}/5</b> 项绿灯，但合约持仓较 1 年高点仅回撤 <b>${dropTxt}</b>（低于 20% 红线，杠杆车仍偏重）。<br>` +
+          `<b>→ 进入第 3 档「筑底中」：</b>合约持仓回撤扩大至 <b>≥20%</b>${need20}，且保持 ≥3 项绿灯。<br>` +
+          `<b>→ 进入第 4 档「真底共振」：</b>持仓回撤 <b>≥20%</b> 且绿灯达 <b>≥4/5</b>（回撤到 ≥35% 会直接点亮第 2 项绿灯，或由「美盘接盘 & 止跌」补齐）。未绿项：${notOk}。`;
+      }
+      if (sc.id === 'wait') {
+        return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>——仅 <b>${sc.okN}/5</b> 项绿灯${sc.mayer != null ? `（Mayer ${sc.mayer.toFixed(2)}×）` : ''}。<br>` +
+          `<b>→ 下一档触发：</b>价格跌入低估区（Mayer ≤ 0.85 或近 200 周线）或绿灯达 ≥3 项，将根据杠杆出清度进入「左侧低估」或「筑底中」。`;
+      }
+      if (sc.id === 'base') {
+        return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>——已有 <b>${sc.okN}/5</b> 项绿灯、杠杆已至少部分出清（回撤 ${dropTxt}）。<br>` +
+          `<b>→ 进入第 4 档「真底共振」：</b>需绿灯增至 <b>≥4/5</b> 且保持「价格够便宜」绿灯、杠杆回撤 ≥20%。当前未绿项：${notOk}。`;
+      }
+      return `当前位置：<b>第 4/4 档「${sc.badge}」</b>（已达最高买点档位，<b>${sc.okN}/5</b> 项绿灯，杠杆回撤 ${dropTxt}）。可按计划分批重仓现货，右侧跟踪站稳 20 日线。`;
+    }
+    if (tab === 'gold') {
+      const idxMap = { wait: 1, watch: 2, deep: 3, bottom: 4 };
+      const idx = idxMap[sc.id] || 1;
+      const notOk = (sc.rows || []).filter(r => r.s !== 'ok').map(r => r.t).join('、') || '无';
+      if (sc.id === 'deep') {
+        return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>——价格跌幅已到位（${sc.ddLive != null ? F.pct(sc.ddLive, 1) : '—'}），当前 <b>${sc.okN}/4</b> 项绿灯。<br>` +
+          `<b>→ 进入第 4 档「底部确认」：</b>需 CFTC 基金投机仓位降至「偏轻/轻」（占比 ≤24%）、空头停止加码（绿灯），且 20 日线与美元顺风至少满足其一。当前未绿项：${notOk}。`;
+      }
+      if (sc.id === 'bottom') {
+        return `当前位置：<b>第 4/4 档「${sc.badge}」</b>——价格跌幅、投机出清与止跌信号已共振，可分批布局黄金。`;
+      }
+      return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>（<b>${sc.okN}/4</b> 项绿灯）。未绿项：${notOk}；等价格跌够深且投机盘出清、止跌企稳进入第 4 档。`;
+    }
+    const hvIdxMap = { pre: '1/5', watch: '2/5', pullback: '3/5', caution: '4/5', go: '5/5', closed: '分支退出' };
+    return `当前位置：<b>阶段 ${hvIdxMap[sc.id] || '—'}「${sc.badge}」</b>——${sc.verdict}（6 项中当前 <b>${sc.okN}/6</b> 项绿灯）。${sc.id === 'pre' ? '减半前只需聚焦 ① 比特币现货卡片，减半后自动进入 180 天观察窗口。' : ''}`;
+  }
+
+  function syncScenarioUI() {
+    const btcSc = S.sc.btc;
+    const pill = $('#scSumPill');
+    if (btcSc && pill) {
+      const idxMap = { wait: 1, left: 2, base: 3, bottom: 4 };
+      const txt = `① 比特币：第 ${idxMap[btcSc.id] || 1}/4 档 · ${btcSc.badge}`;
+      if (pill.textContent !== txt) pill.textContent = txt;
+      if (pill.dataset.tone !== btcSc.tone) pill.dataset.tone = btcSc.tone;
+    }
+    const drawer = $('#scenarioDrawer');
+    if (drawer && drawer.open) renderScenarioDrawer(false);
+  }
+
+  function renderScenarioDrawer(force) {
+    const tab = S.scenarioTab || 'btc';
+    const def = SCENARIO_DEFS[tab];
+    const sc = S.sc[tab];
+    const key = tab + '|' + (sc ? [sc.id, sc.okN, sc.drop != null ? sc.drop.toFixed(0) : '', sc.ddLive != null ? sc.ddLive.toFixed(0) : '', (sc.rows || []).map(r => r.s).join('')].join(':') : 'none');
+    if (!force && key === S.scKey) return;
+    S.scKey = key;
+
+    const nowBox = $('#scNowBox');
+    if (nowBox) {
+      nowBox.dataset.tone = sc ? sc.tone : 'neut';
+      nowBox.innerHTML = buildScenarioNowHtml(tab, sc);
+    }
+
+    const activeIdx = sc ? def.items.findIndex(x => x.id === sc.id) : -1;
+    const grid = $('#scGrid');
+    if (grid) {
+      grid.innerHTML = def.items.map((it, i) => {
+        const isNow = sc && it.id === sc.id;
+        const isPast = !isNow && !it.branch && activeIdx > i && !(sc && sc.id === 'closed');
+        const cls = 'sc-card' + (isNow ? ' is-now' : isPast ? ' is-past' : '');
+        const tag = isNow ? '● 当前位置' : isPast ? '✓ 已越过' : it.branch ? '分支条件' : '待触发';
+        return `<div class="${cls}" data-tone="${it.tone}">
+          <div class="sc-top"><span class="sc-step">${it.step}</span><span class="sc-tag">${tag}</span></div>
+          <div class="sc-badge-row"><span class="sc-badge">${it.badge}</span><span class="sc-verdict">${it.verdict}</span></div>
+          <div class="sc-line"><b>触发：</b>${it.cond}</div>
+          <div class="sc-line"><b>应对：</b>${it.act}</div>
+        </div>`;
+      }).join('');
+    }
+
+    const rulesBox = $('#scRules');
+    if (rulesBox) {
+      const liveRows = (sc && sc.rows) || [];
+      rulesBox.innerHTML = def.thresholds.map((t, i) => {
+        const st = liveRows[i] ? liveRows[i].s : 'wait';
+        const parts = t.split('：');
+        return `<div class="sc-rule" data-s="${st}"><i class="sd"></i><span><b>${parts[0]}：</b>${parts.slice(1).join('：')}</span></div>`;
+      }).join('');
+    }
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -2450,6 +2769,9 @@ body.show-tables .data-table { display: block; }
     segPick('#goldTrendRange',  'years',  v => { S.goldTrendYears = parseInt(v, 10) || 0; }, renderGoldTrendChart);
     segPick('#cotMetric',       'metric', v => { S.cotMetric = v; }, renderCotChart);
     segPick('#cotRange',        'years',  v => { S.cotYears = parseInt(v, 10) || 0; }, renderCotChart);
+    segPick('#scenarioTab',     'sc',     v => { S.scenarioTab = v; }, () => renderScenarioDrawer(true));
+    const scDrawer = $('#scenarioDrawer');
+    if (scDrawer) scDrawer.addEventListener('toggle', () => { if (scDrawer.open) renderScenarioDrawer(true); });
 
     /* 单路高稳定现货 WebSocket：BTC + PAXG 黄金（与 XAUT 现货几乎 1:1，24/7 秒级更新） */
     LiveTicker(['btcusdt@ticker', 'paxgusdt@ticker', 'paxgusdt@bookTicker'], (sym, t, isBook) => {
