@@ -1225,6 +1225,7 @@ body.show-tables .data-table { display: block; }
   reg('cftc',     'CFTC 黄金持仓');
   reg('fx',       'Frankfurter 美元');
   reg('vix',      'CBOE VIX 恐慌');
+  reg('tips',     '美债 10Y TIPS');
 
   function mark(key, ok, err) {
     const s = SOURCES[key]; if (!s) return;
@@ -1426,19 +1427,15 @@ body.show-tables .data-table { display: block; }
           return bars.map(b => [Number(b.tradeTimeinMills), num(b.close)]).filter(p => isFinite(p[0]) && isFinite(p[1]) && p[1] > 0);
         });
     },
-    /* ── 美国 10 年期 TIPS 实际利率（仅在 Cloudflare Worker 代理域名下可用） ── */
+    /* ── 美国 10 年期 TIPS 实际利率（CNBC 实时报价，CORS:*，支持直连与边缘代理） ── */
     realYield10y() {
-      if (!EDGE) return Promise.resolve(null);
-      if (!SOURCES.fred) reg('fred', 'FRED 10Y实际利率');
-      return text('fred', `${EDGE}/api/fred/graph/fredgraph.csv?id=DFII10`, 3600000).then(csv => {
-        const lines = csv.trim().split('\n');
-        for (let i = lines.length - 1; i >= 1; i--) {
-          const [date, val] = lines[i].split(',');
-          const v = num(val);
-          if (date && isFinite(v)) return { date, val: v };
-        }
-        return null;
-      });
+      return j('tips', ep('vixq', 'https://quote.cnbc.com', '/quote-html-webservice/restQuote/symbolType/symbol?symbols=US10YTIPS&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1'), 60000)
+        .then(d => {
+          const q = d && d.FormattedQuoteResult && d.FormattedQuoteResult.FormattedQuote && d.FormattedQuoteResult.FormattedQuote[0];
+          const v = q ? num(q.last) : NaN;
+          if (!isFinite(v)) return null;
+          return { val: v, chg: num(q.change), date: q.last_timedate || '' };
+        });
     }
   };
 
@@ -1799,7 +1796,7 @@ body.show-tables .data-table { display: block; }
     const xauG = (S.xauRef && S.xauRef.last > 0) ? S.xauRef.last : gpx;
     if (xauG && S.silver && S.silver.last > 0) mb.push(`<span>金银比 <b>${F.num(xauG / S.silver.last, 1)}</b> (白银 ${F.usd(S.silver.last, 2)})</span>`);
     if (S.dxyNow) mb.push(`<span>合成 DXY <b>${F.num(S.dxyNow, 2)}</b> (30日 ${F.pct(S.dxy30dPct, 1)})</span>`);
-    if (S.realYield10y) mb.push(`<span>美债 10Y 实际利率 <b>${F.num(S.realYield10y.val, 2)}%</b> (${S.realYield10y.date})</span>`);
+    if (S.realYield10y) mb.push(`<span>美债 10Y 实际利率 <b>${F.num(S.realYield10y.val, 2)}%</b>${S.realYield10y.date ? ` (${S.realYield10y.date})` : ''}</span>`);
     if (S.vix) mb.push(`<span>美股 VIX <b>${F.num(S.vix.last, 2)}</b>${isFinite(S.vix.yrHi) ? ` (52周高 ${F.num(S.vix.yrHi, 1)})` : ''}</span>`);
     if (mb.length) setHtml('gold.meta', mb.join(''));
   }
@@ -2276,8 +2273,7 @@ body.show-tables .data-table { display: block; }
   }
 
   async function loadRealYield() {
-    if (!API.EDGE) return;
-    const ry = await guard('fred', () => API.realYield10y());
+    const ry = await guard('tips', () => API.realYield10y());
     if (ry) { S.realYield10y = ry; renderGoldCard(); }
   }
 
@@ -2496,6 +2492,7 @@ body.show-tables .data-table { display: block; }
     every(30000,  refreshFast);
     every(60000,  refreshMetals);
     every(60000,  refreshVix);
+    every(180000, loadRealYield,    { immediate: false });
     every(180000, refreshBasisDvol);
     every(300000, refreshStables);
     every(600000, () => ensureChain().then(renderHalvingCard), { immediate: false });
