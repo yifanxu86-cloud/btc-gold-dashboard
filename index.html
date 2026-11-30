@@ -703,7 +703,7 @@ body.show-tables .data-table { display: block; }
     <div class="drawer-body">
       <div class="status-grid" id="statusGrid"></div>
       <p class="footnote">
-        <strong>口径说明</strong>：① 黄金与白银实时价及 24h 涨跌采用 Binance 永续 <code>XAUUSDT</code>/<code>XAGUSDT</code>（日成交超 10 亿美元、24/7 WebSocket 实时推送，异常时自动回退 gold-api.com）；黄金长期 200 日均线与 2020 年起走势以 <code>PAXGUSDT</code> 连续报价代理；② 比特币杠杆出清度卡片采用 30 秒实时持仓对比近一年峰值，历史曲线为每日 00:00 UTC 快照，并附 OKX 永续实时校验；③ CFTC 持仓滞后 3 天，双月换月周总持仓有换仓噪声；④ 减半进场确认严格使用昨日已收盘 UTC 日线，减半后自动读取第 1,050,000 区块精确时间戳；⑤ <strong>需轻量后端代理才可补全的数据</strong>：美国 10 年期 TIPS 实际利率（FRED 无浏览器 CORS）、现货 BTC / 黄金 ETF 每日净流向、链上 MVRV / 短期持有者成本线。本页面仅用于数据可视化，不构成投资建议。
+        <strong>口径说明</strong>：① 黄金实时价、24h 涨跌及 200 日/20 日均线统一采用 Binance 现货 <code>PAXGUSDT</code>（24/7 WebSocket 实时推送，与 XAUT 几乎 1:1 且走势/均线完全同口径）；国际金银比由 Binance <code>XAUUSDT/XAGUSDT</code>（异常回退 gold-api.com）计算并在黄金底栏附注对照；② 比特币杠杆出清度卡片采用 30 秒实时持仓对比近一年峰值，历史曲线为每日 00:00 UTC 快照，并附 OKX 永续实时校验；③ CFTC 持仓滞后 3 天，双月换月周总持仓有换仓噪声；④ 减半进场确认严格使用昨日已收盘 UTC 日线，减半后自动读取第 1,050,000 区块精确时间戳；⑤ <strong>需轻量后端代理才可补全的数据</strong>：美国 10 年期 TIPS 实际利率（FRED 无浏览器 CORS）、现货 BTC / 黄金 ETF 每日净流向、链上 MVRV / 短期持有者成本线。本页面仅用于数据可视化，不构成投资建议。
       </p>
     </div>
   </details>
@@ -1211,7 +1211,7 @@ body.show-tables .data-table { display: block; }
 
   reg('binance',  'Binance 现货');
   reg('futures',  'Binance 合约');
-  reg('gold',     '黄金/白银实时');
+  reg('gold',     '金银比(XAU/XAG)');
   reg('dapi',     'Binance 季合基差');
   reg('coinbase', 'Coinbase 溢价');
   reg('okx',      'OKX 永续校验');
@@ -1400,14 +1400,13 @@ body.show-tables .data-table { display: block; }
   const WS_SPOT_HOSTS = ['wss://stream.binance.com', 'wss://data-stream.binance.vision'];
   const WS_FAPI_HOSTS = ['wss://fstream.binance.com'];
 
-  function LiveTicker(symbols, onTick, onState, hosts, sourceKey, streamType) {
+  function LiveTicker(streamList, onTick, onState, hosts, sourceKey) {
     const H = hosts || WS_SPOT_HOSTS;
-    const suffix = streamType || 'ticker';
     let ws = null, retry = 0, host = 0, closed = false, hb = null, lastMsg = 0;
     function connect() {
       if (closed) return;
       clearTimeout(hb);
-      const streams = symbols.map(s => s.toLowerCase() + '@' + suffix).join('/');
+      const streams = streamList.join('/');
       if (onState) onState('connecting');
       try { ws = new WebSocket(`${H[host % H.length]}/stream?streams=${streams}`); }
       catch (e) { host++; schedule(); return; }
@@ -1417,13 +1416,13 @@ body.show-tables .data-table { display: block; }
         lastMsg = Date.now();
         if (sourceKey) mark(sourceKey, true);
         try {
-          const d = JSON.parse(ev.data).data;
+          const msg = JSON.parse(ev.data), d = msg.data, st = msg.stream || '';
           if (!d || !d.s) return;
-          if (suffix === 'bookTicker') {
+          if (st.endsWith('@bookTicker')) {
             const b = parseFloat(d.b), a = parseFloat(d.a);
-            if (b > 0 && a > 0) onTick(d.s, { last: (b + a) / 2, bid: b, ask: a });
+            if (b > 0 && a > 0) onTick(d.s, { last: (b + a) / 2, bid: b, ask: a }, true);
           } else {
-            onTick(d.s, { last: parseFloat(d.c), open: parseFloat(d.o), high: parseFloat(d.h), low: parseFloat(d.l), changePct: parseFloat(d.P) });
+            onTick(d.s, { last: parseFloat(d.c), open: parseFloat(d.o), high: parseFloat(d.h), low: parseFloat(d.l), changePct: parseFloat(d.P) }, false);
           }
         } catch (e) {}
       };
@@ -1464,8 +1463,8 @@ body.show-tables .data-table { display: block; }
   const TROY_OZ_PER_TONNE = 32150.7466;
 
   const S = {
-    activeTab: 'btc', days: 30, wsState: 'connecting', metalWsState: 'connecting',
-    btc: null, gold: null, silver: null, cbPrice: null,
+    activeTab: 'btc', days: 30, wsState: 'connecting',
+    btc: null, gold: null, xauRef: null, silver: null, cbPrice: null,
     btcDaily: null, btcWeekly: null, goldDaily: null, goldWeekly: null,
     dxySeries: null, dxyNow: null, dxy30dPct: null,
     oiCoins: null, okxCoins: null,
@@ -1540,25 +1539,25 @@ body.show-tables .data-table { display: block; }
       renderHalvingCard();
     }
   }
-  function updateGoldTicker(t, fromWs) {
+  function updateGoldTicker(t, isBook) {
     if (t) {
-      /* 合并保留 24h open 基价，让 bookTicker 毫秒流也能实时重算 24h 涨跌幅 */
       const open = t.open || (S.gold && S.gold.open) || null;
       const chg = t.changePct != null ? t.changePct : (open ? (t.last / open - 1) * 100 : (S.gold && S.gold.changePct));
       S.gold = { ...(S.gold || {}), ...t, open, changePct: chg };
     }
-    if (!S.gold) return;
-    /* 高频 bookTicker 节流至最多 1 次/秒，零 DOM 抖动 */
-    const now = Date.now();
-    if (fromWs && now - lastGoldAt < 900) return;
-    lastGoldAt = now;
-    const cents = Math.round(S.gold.last * 100);
-    if (lastGoldCents != null && cents !== lastGoldCents) flash('tk.gold', cents - lastGoldCents);
-    lastGoldCents = cents;
-    set('tk.gold', F.usd(S.gold.last, 2));
-    if (S.gold.changePct != null) setMiniDelta('tk.goldD', S.gold.changePct);
-    updateRatioTicker();
-    if (S.silver && S.silver.last > 0) set('tk.gsr', F.num(S.gold.last / S.silver.last, 1));
+    if (S.gold) {
+      const now = Date.now();
+      if (isBook && now - lastGoldAt < 900) return;
+      lastGoldAt = now;
+      const cents = Math.round(S.gold.last * 100);
+      if (lastGoldCents != null && cents !== lastGoldCents) flash('tk.gold', cents - lastGoldCents);
+      lastGoldCents = cents;
+      set('tk.gold', F.usd(S.gold.last, 2));
+      if (S.gold.changePct != null) setMiniDelta('tk.goldD', S.gold.changePct);
+      updateRatioTicker();
+    }
+    const xauForGsr = (S.xauRef && S.xauRef.last > 0) ? S.xauRef.last : (S.gold && S.gold.last);
+    if (xauForGsr && S.silver && S.silver.last > 0) set('tk.gsr', F.num(xauForGsr / S.silver.last, 1));
     renderGoldCard();
   }
   function updateRatioTicker() {
@@ -1747,7 +1746,9 @@ body.show-tables .data-table { display: block; }
 
     const mb = [];
     if (cm) mb.push(`<span>CFTC 截至 <b>${fmtYmd(cm.t)}</b> (${cm.ago}天前) · 折合 <b>${cm.tonnes} 吨</b> · 总持仓 <b>${wan(cm.oi)}张</b></span>`);
-    if (S.gold && S.silver && S.silver.last > 0) mb.push(`<span>金银比 <b>${F.num(S.gold.last / S.silver.last, 1)}</b> (白银 ${F.usd(S.silver.last, 2)})</span>`);
+    if (S.xauRef && S.xauRef.last > 0) mb.push(`<span>国际永续金 XAU <b>${F.usd(S.xauRef.last, 2)}</b></span>`);
+    const xauG = (S.xauRef && S.xauRef.last > 0) ? S.xauRef.last : gpx;
+    if (xauG && S.silver && S.silver.last > 0) mb.push(`<span>金银比 <b>${F.num(xauG / S.silver.last, 1)}</b> (白银 ${F.usd(S.silver.last, 2)})</span>`);
     if (S.dxyNow) mb.push(`<span>合成 DXY <b>${F.num(S.dxyNow, 2)}</b> (30日 ${F.pct(S.dxy30dPct, 1)})</span>`);
     if (mb.length) setHtml('gold.meta', mb.join(''));
   }
@@ -2245,7 +2246,9 @@ body.show-tables .data-table { display: block; }
     if (pi) S.fundingRate = pi.fundingRate;
     if (cb && cb.price > 0) S.cbPrice = cb.price;
     if (okx) S.okxCoins = okx.coins;
-    if (S.metalWsState !== 'live') refreshMetals(true);
+    if (S.wsState !== 'live') {
+      guard('paxg-fb', () => API.ticker24('PAXGUSDT')).then(t => { if (t) updateGoldTicker(t, false); });
+    }
     renderBtcCard(); renderHalvingCard();
   }
 
@@ -2266,18 +2269,17 @@ body.show-tables .data-table { display: block; }
     renderBtcCard(); renderHalvingCard();
   }
 
-  /* 黄金/白银 REST 首屏与 24h 基价定期同步（保持滚动 24h open 准确，WS 异常时自动兜底） */
-  async function refreshMetals(force) {
-    if (!force && S.metalWsState === 'live' && S.gold && S.gold.open && S.silver) return;
+  /* 国际金银比参考（XAUUSDT/XAGUSDT，异常回退 gold-api） */
+  async function refreshMetals() {
     let [au, ag] = await Promise.all([
-      guard('xau-rest', () => API.futuresTicker24('XAUUSDT')),
-      guard('xag-rest', () => API.futuresTicker24('XAGUSDT'))
+      guard('xau-ref', () => API.futuresTicker24('XAUUSDT')),
+      guard('xag-ref', () => API.futuresTicker24('XAGUSDT'))
     ]);
     if (!au) au = await guard('xau-fb', () => API.metalFallback('XAU'));
     if (!ag) ag = await guard('xag-fb', () => API.metalFallback('XAG'));
-    if (ag) S.silver = { ...(S.silver || {}), ...ag };
-    if (au) updateGoldTicker(au, false);
-    else if (ag) updateGoldTicker(null, false);
+    if (au) S.xauRef = au;
+    if (ag) S.silver = ag;
+    updateGoldTicker(null, false);
   }
   async function refreshStables() {
     const list = await guard('cg', () => API.cgMarkets(['tether', 'usd-coin', 'dai', 'ethena-usde']));
@@ -2369,32 +2371,21 @@ body.show-tables .data-table { display: block; }
     segPick('#cotMetric',       'metric', v => { S.cotMetric = v; }, renderCotChart);
     segPick('#cotRange',        'years',  v => { S.cotYears = parseInt(v, 10) || 0; }, renderCotChart);
 
-    const syncLiveDot = () => {
-      const st = (S.wsState === 'live' && S.metalWsState === 'live') ? 'live'
-        : (S.wsState === 'down' && S.metalWsState === 'down') ? 'down'
-        : (S.wsState === 'live' || S.metalWsState === 'live') ? 'live' : 'connecting';
-      $('#liveDot').dataset.state = st;
-    };
-
-    /* 双路 WebSocket：现货 BTC + 永续黄金/白银 bookTicker 24/7 毫秒流（节流至 1Hz） */
-    LiveTicker(['BTCUSDT'], (sym, t) => {
+    /* 单路高稳定现货 WebSocket：BTC + PAXG 黄金（与 XAUT 现货几乎 1:1，24/7 秒级更新） */
+    LiveTicker(['btcusdt@ticker', 'paxgusdt@ticker', 'paxgusdt@bookTicker'], (sym, t, isBook) => {
       if (sym === 'BTCUSDT') updateBtcTicker(t);
-    }, st => { S.wsState = st; syncLiveDot(); }, WS_SPOT_HOSTS, 'binance', 'ticker');
+      else if (sym === 'PAXGUSDT') updateGoldTicker(t, isBook);
+    }, st => { S.wsState = st; $('#liveDot').dataset.state = st; }, WS_SPOT_HOSTS, 'binance');
 
-    LiveTicker(['XAUUSDT', 'XAGUSDT'], (sym, t) => {
-      if (sym === 'XAUUSDT') updateGoldTicker(t, true);
-      else if (sym === 'XAGUSDT') { S.silver = { ...(S.silver || {}), ...t }; updateGoldTicker(null, true); }
-    }, st => { S.metalWsState = st; syncLiveDot(); }, WS_FAPI_HOSTS, 'gold', 'bookTicker');
-
-    /* 首屏 REST 兜底，并每 3 分钟刷新一次黄金 24h open 基价 */
-    guard('btc-rest', () => API.ticker24('BTCUSDT')).then(t => { if (t && !S.btc) updateBtcTicker(t); });
-    refreshMetals(true);
+    /* 首屏 REST 立即拉取，不等第一帧 WS */
+    guard('btc-rest',  () => API.ticker24('BTCUSDT')).then(t => { if (t && !S.btc) updateBtcTicker(t); });
+    guard('paxg-rest', () => API.ticker24('PAXGUSDT')).then(t => { if (t && (!S.gold || !S.gold.open)) updateGoldTicker(t, false); });
 
     ensureChain().then(renderHalvingCard);
     loadSharedKlines(); loadOiLong(); loadGoldCot(); loadDxy(); loadHashrate(); loadShortTerm(false);
 
     every(30000,  refreshFast);
-    every(180000, () => refreshMetals(true), { immediate: false });
+    every(60000,  refreshMetals);
     every(180000, refreshBasisDvol);
     every(300000, refreshStables);
     every(600000, () => ensureChain().then(renderHalvingCard), { immediate: false });
@@ -2411,7 +2402,7 @@ body.show-tables .data-table { display: block; }
       if (document.hidden) return;
       renderStatus();
       const now = Date.now();
-      if (now - lastFast > 30000) { lastFast = now; refreshFast(); refreshMetals(false); }
+      if (now - lastFast > 30000) { lastFast = now; refreshFast(); refreshMetals(); }
       if (now - lastSlow > 600000) { lastSlow = now; ensureChain().then(renderHalvingCard); loadSharedKlines(); loadShortTerm(false); }
     });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
