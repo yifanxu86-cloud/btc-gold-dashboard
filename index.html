@@ -458,10 +458,8 @@ body.show-tables .data-table { display: block; }
     <div class="ticker-strip" aria-label="核心实时行情">
       <span class="tk"><span class="k">BTC</span><span class="v" data-f="tk.btc">—</span><span class="d" data-f="tk.btcD"></span></span>
       <span class="tk"><span class="k">黄金</span><span class="v" data-f="tk.gold">—</span><span class="d" data-f="tk.goldD"></span></span>
-      <span class="tk"><span class="k">BTC/金</span><span class="v" data-f="tk.ratio">—</span></span>
-      <span class="tk"><span class="k">DXY</span><span class="v" data-f="tk.dxy">—</span><span class="d" data-f="tk.dxyD"></span></span>
-      <span class="tk" title="CBOE 美股恐慌指数：≥30 极端恐慌常现跨市场流动性底，20–30 警戒，<20 平稳"><span class="k">VIX</span><span class="v" data-f="tk.vix">—</span><span class="d" data-f="tk.vixD"></span></span>
-      <span class="tk"><span class="k">金银比</span><span class="v" data-f="tk.gsr">—</span></span>
+      <span class="tk"><span class="k">美元指数</span><span class="v" data-f="tk.dxy">—</span><span class="d" data-f="tk.dxyD"></span></span>
+      <span class="tk" title="美股恐慌指数（CBOE）：≥30 极端恐慌常现跨市场流动性底，20–30 警戒，<20 平稳"><span class="k">恐慌指数</span><span class="v" data-f="tk.vix">—</span><span class="d" data-f="tk.vixD"></span></span>
     </div>
   </div>
   <div class="top-right">
@@ -609,7 +607,7 @@ body.show-tables .data-table { display: block; }
             <div class="seg" id="sentMetric">
               <button type="button" data-metric="funding" class="is-on">费率</button>
               <button type="button" data-metric="fng">恐贪</button>
-              <button type="button" data-metric="vix">VIX</button>
+              <button type="button" data-metric="vix">恐慌指数</button>
               <button type="button" data-metric="tlsr">大户比</button>
             </div>
           </div>
@@ -633,8 +631,8 @@ body.show-tables .data-table { display: block; }
           <div class="seg" id="goldTrendMetric">
             <button type="button" data-metric="price" class="is-on">金价与均线</button>
             <button type="button" data-metric="dd">高点回撤</button>
-            <button type="button" data-metric="dxy">美元 DXY</button>
-            <button type="button" data-metric="vix">VIX 恐慌</button>
+            <button type="button" data-metric="dxy">美元指数</button>
+            <button type="button" data-metric="vix">恐慌指数</button>
           </div>
           <div class="seg" id="goldTrendRange">
             <button type="button" data-years="0">全部</button>
@@ -668,7 +666,7 @@ body.show-tables .data-table { display: block; }
       <div class="chart chart-tall" data-chart="cotMain"></div>
     </figure>
 
-    <div class="meta-strip" data-f="gold.meta">正在汇总 CFTC 统计时间、吨位与金银比…</div>
+    <div class="meta-strip" data-f="gold.meta">正在汇总 CFTC 统计时间、吨位与宏观参考…</div>
   </section>
 
   <!-- Tab 3：减半后 2 倍策略复盘 -->
@@ -706,7 +704,7 @@ body.show-tables .data-table { display: block; }
     <div class="drawer-body">
       <div class="status-grid" id="statusGrid"></div>
       <p class="footnote">
-        <strong>口径说明</strong>：① 黄金实时价、24h 涨跌及 200 日/20 日均线统一采用 Binance 现货 <code>PAXGUSDT</code>（24/7 WebSocket 实时推送，与 XAUT 几乎 1:1 且走势/均线完全同口径）；国际金银比由 Binance <code>XAUUSDT/XAGUSDT</code>（异常回退 gold-api.com）计算并在黄金底栏附注对照；② CBOE VIX 美股恐慌指数取自 CNBC 公开行情与历史日线接口（60 秒刷新，含盘前盘后），≥ 30 代表跨市场流动性恐慌，纳入 2 倍做多第 ⑥ 条安全阀（要求 VIX &lt; 28）；③ 比特币杠杆出清度卡片采用 30 秒实时持仓对比近一年峰值，历史曲线为每日 00:00 UTC 快照，并附 OKX 永续实时校验；④ CFTC 持仓滞后 3 天，双月换月周总持仓有换仓噪声；⑤ 减半进场确认严格使用昨日已收盘 UTC 日线，减半后自动读取第 1,050,000 区块精确时间戳；⑥ <strong>需轻量后端代理才可补全的数据</strong>：美国 10 年期 TIPS 实际利率（FRED 无浏览器 CORS）、现货 BTC / 黄金 ETF 每日净流向、链上 MVRV / 短期持有者成本线。本页面仅用于数据可视化，不构成投资建议。
+        <strong>口径说明</strong>：① 黄金实时价、24h 涨跌及 200 日/20 日均线统一采用 Binance 现货 <code>PAXGUSDT</code>（24/7 WebSocket 实时推送，与 XAUT 几乎 1:1 且走势/均线完全同口径）；② 美股恐慌指数（CBOE）与美债 10Y TIPS 实际利率取自 CNBC 公开行情与历史日线接口（实时刷新，含盘前盘后），恐慌指数 ≥ 30 代表跨市场流动性恐慌，纳入 2 倍做多第 ⑥ 条安全阀（要求恐慌指数 &lt; 28）；③ 比特币杠杆出清度卡片采用 30 秒实时持仓对比近一年峰值，历史曲线为每日 00:00 UTC 快照，并附 OKX 永续实时校验；④ CFTC 持仓滞后 3 天，双月换月周总持仓有换仓噪声；⑤ 减半进场确认严格使用昨日已收盘 UTC 日线，减半后自动读取第 1,050,000 区块精确时间戳；⑥ <strong>暂未纳入的付费/专有数据</strong>：现货 BTC / 黄金 ETF 每日净流向、链上 MVRV / 短期持有者成本线。本页面仅用于数据可视化，不构成投资建议。
       </p>
     </div>
   </details>
@@ -1214,7 +1212,6 @@ body.show-tables .data-table { display: block; }
 
   reg('binance',  'Binance 现货');
   reg('futures',  'Binance 合约');
-  reg('gold',     '金银比(XAU/XAG)');
   reg('dapi',     'Binance 季合基差');
   reg('coinbase', 'Coinbase 溢价');
   reg('okx',      'OKX 永续校验');
@@ -1223,8 +1220,8 @@ body.show-tables .data-table { display: block; }
   reg('coingecko','CoinGecko 稳定币');
   reg('mempool',  'mempool 算力/区块');
   reg('cftc',     'CFTC 黄金持仓');
-  reg('fx',       'Frankfurter 美元');
-  reg('vix',      'CBOE VIX 恐慌');
+  reg('fx',       '美元指数');
+  reg('vix',      '恐慌指数');
   reg('tips',     '美债 10Y TIPS');
 
   function mark(key, ok, err) {
@@ -1508,7 +1505,7 @@ body.show-tables .data-table { display: block; }
 
   const S = {
     activeTab: 'btc', days: 30, wsState: 'connecting',
-    btc: null, gold: null, xauRef: null, silver: null, cbPrice: null,
+    btc: null, gold: null, cbPrice: null,
     btcDaily: null, btcWeekly: null, goldDaily: null, goldWeekly: null,
     dxySeries: null, dxyNow: null, dxy30dPct: null,
     vix: null, vixSeries: null, realYield10y: null,
@@ -1577,7 +1574,6 @@ body.show-tables .data-table { display: block; }
     lastBtcPx = t.last;
     set('tk.btc', F.usd(t.last, 0));
     setMiniDelta('tk.btcD', t.changePct);
-    updateRatioTicker();
     renderBtcCard();
     if (lastHvPx == null || Math.abs(t.last - lastHvPx) >= 25) {
       lastHvPx = t.last;
@@ -1599,14 +1595,8 @@ body.show-tables .data-table { display: block; }
       lastGoldCents = cents;
       set('tk.gold', F.usd(S.gold.last, 2));
       if (S.gold.changePct != null) setMiniDelta('tk.goldD', S.gold.changePct);
-      updateRatioTicker();
     }
-    const xauForGsr = (S.xauRef && S.xauRef.last > 0) ? S.xauRef.last : (S.gold && S.gold.last);
-    if (xauForGsr && S.silver && S.silver.last > 0) set('tk.gsr', F.num(xauForGsr / S.silver.last, 1));
     renderGoldCard();
-  }
-  function updateRatioTicker() {
-    if (S.btc && S.gold && S.gold.last > 0) set('tk.ratio', F.num(S.btc.last / S.gold.last, 2) + ' oz');
   }
 
   /* 30 秒实时杠杆出清度：用实时持仓 S.oiCoins 对比近一年最高日快照，暴跌爆仓当天立即响应 */
@@ -1716,7 +1706,7 @@ body.show-tables .data-table { display: block; }
     if (S.basis) bits.push(`<span>季合(${S.basis.symbol.slice(-6)})基差 <b>${F.pct(S.basis.ann, 1)}</b></span>`);
     if (S.okxCoins) bits.push(`<span>OKX 永续校验 <b>${F.num(S.okxCoins, 0)} 枚</b></span>`);
     if (S.tlsr && S.tlsr.length) bits.push(`<span>大户多空比 <b>${F.num(S.tlsr[S.tlsr.length - 1].ratio, 2)}</b></span>`);
-    if (S.vix) bits.push(`<span>美股 VIX <b>${F.num(S.vix.last, 2)}</b>${isFinite(S.vix.yrHi) ? ` (52周高 ${F.num(S.vix.yrHi, 1)})` : ''}</span>`);
+    if (S.vix) bits.push(`<span>恐慌指数 <b>${F.num(S.vix.last, 2)}</b>${isFinite(S.vix.yrHi) ? ` (52周高 ${F.num(S.vix.yrHi, 1)})` : ''}</span>`);
     if (bits.length) setHtml('btc.meta', bits.join(''));
   }
 
@@ -1767,7 +1757,7 @@ body.show-tables .data-table { display: block; }
       const above20 = gv.last.c >= gv.ma20;
       const dxySoft = S.dxy30dPct <= 1.0;
       const s = (above20 && dxySoft) ? 'ok' : (above20 || dxySoft) ? 'mid' : 'no';
-      r4 = { t: '站上20日线 & 美元顺风', s, v: `${above20 ? '昨收站20日线' : '昨收破20日线'} · DXY ${F.pct(S.dxy30dPct, 1)}` };
+      r4 = { t: '站上20日线 & 美元顺风', s, v: `${above20 ? '昨收站20日线' : '昨收破20日线'} · 美元指数 ${F.pct(S.dxy30dPct, 1)}` };
     }
     rows.push(r4);
 
@@ -1792,12 +1782,9 @@ body.show-tables .data-table { display: block; }
 
     const mb = [];
     if (cm) mb.push(`<span>CFTC 截至 <b>${fmtYmd(cm.t)}</b> (${cm.ago}天前) · 折合 <b>${cm.tonnes} 吨</b> · 总持仓 <b>${wan(cm.oi)}张</b></span>`);
-    if (S.xauRef && S.xauRef.last > 0) mb.push(`<span>国际永续金 XAU <b>${F.usd(S.xauRef.last, 2)}</b></span>`);
-    const xauG = (S.xauRef && S.xauRef.last > 0) ? S.xauRef.last : gpx;
-    if (xauG && S.silver && S.silver.last > 0) mb.push(`<span>金银比 <b>${F.num(xauG / S.silver.last, 1)}</b> (白银 ${F.usd(S.silver.last, 2)})</span>`);
-    if (S.dxyNow) mb.push(`<span>合成 DXY <b>${F.num(S.dxyNow, 2)}</b> (30日 ${F.pct(S.dxy30dPct, 1)})</span>`);
+    if (S.dxyNow) mb.push(`<span>美元指数 <b>${F.num(S.dxyNow, 2)}</b> (30日 ${F.pct(S.dxy30dPct, 1)})</span>`);
     if (S.realYield10y) mb.push(`<span>美债 10Y 实际利率 <b>${F.num(S.realYield10y.val, 2)}%</b>${S.realYield10y.date ? ` (${S.realYield10y.date})` : ''}</span>`);
-    if (S.vix) mb.push(`<span>美股 VIX <b>${F.num(S.vix.last, 2)}</b>${isFinite(S.vix.yrHi) ? ` (52周高 ${F.num(S.vix.yrHi, 1)})` : ''}</span>`);
+    if (S.vix) mb.push(`<span>恐慌指数 <b>${F.num(S.vix.last, 2)}</b>${isFinite(S.vix.yrHi) ? ` (52周高 ${F.num(S.vix.yrHi, 1)})` : ''}</span>`);
     if (mb.length) setHtml('gold.meta', mb.join(''));
   }
 
@@ -1870,13 +1857,13 @@ body.show-tables .data-table { display: block; }
       r5 = { t: '⑤ 止跌14天且站上20日线', must: true, s: ok ? 'ok' : 'no', v: `${dLow}天前低 · ${lastClosed.c > ma20 ? '站上' : '低于'}${F.usd(ma20, 0)}` };
     }
     rows.push(r5);
-    let r6 = { t: '⑥ 强平/美元/VIX 防线', s: 'wait', v: '读取中' };
+    let r6 = { t: '⑥ 强平/美元/恐慌防线', s: 'wait', v: '读取中' };
     if (liqSafe != null && S.dxy30dPct != null) {
       const dxyOk = S.dxy30dPct < 4;
       const vixOk = !S.vix || S.vix.last < 28;
       const ok = liqSafe && dxyOk && vixOk;
-      const vixTxt = S.vix ? ` · VIX ${S.vix.last.toFixed(1)}` : '';
-      r6 = { t: '⑥ 强平/美元/VIX 防线', s: ok ? 'ok' : 'no', v: `${liqSafe ? '低于200W' : '高于200W'} · DXY ${F.pct(S.dxy30dPct, 1)}${vixTxt}` };
+      const vixTxt = S.vix ? ` · 恐慌 ${S.vix.last.toFixed(1)}` : '';
+      r6 = { t: '⑥ 强平/美元/恐慌防线', s: ok ? 'ok' : 'no', v: `${liqSafe ? '低于200W' : '高于200W'} · 美元指数 ${F.pct(S.dxy30dPct, 1)}${vixTxt}` };
     }
     rows.push(r6);
 
@@ -1920,7 +1907,7 @@ body.show-tables .data-table { display: block; }
       const vt = [];
       if (S.dvol != null) vt.push(`Deribit DVOL ${S.dvol.toFixed(1)}%`);
       else if (S.rvol30 != null) vt.push(`BTC 30日已实现波动率 ${S.rvol30.toFixed(1)}%`);
-      if (S.vix) vt.push(`美股 VIX ${S.vix.last.toFixed(2)}（${S.vix.last >= 30 ? '极端恐慌' : S.vix.last >= 20 ? '警戒区' : '平稳'}）`);
+      if (S.vix) vt.push(`恐慌指数 ${S.vix.last.toFixed(2)}（${S.vix.last >= 30 ? '极端恐慌' : S.vix.last >= 20 ? '警戒区' : '平稳'}）`);
       cRows.push(`<li><b>跨市场波动率温度</b>：${vt.join(' · ')}。</li>`);
     }
     if (cRows.length) setHtml('hv.costBox', cRows.join(''));
@@ -2035,14 +2022,14 @@ body.show-tables .data-table { display: block; }
       if (!S.fng || S.fng.length < 2) { Chart.empty(box, '恐贪数据暂不可用'); return; }
       Chart.line(box, { series: [{ name: '恐贪指数', color: cssVar('--seq-1'), points: S.fng.slice(-days).map(d => [d.t, d.v]) }], band: { from: 0, to: 25 }, baseline: 50, yFormat: v => v.toFixed(0), xFormat: F.day });
     } else if (m === 'vix') {
-      set('sent.title', 'CBOE VIX 美股恐慌指数走势');
+      set('sent.title', '恐慌指数走势');
       set('sent.sub', '灰色带（≥30）为跨市场极端恐慌区，冲高回落常对应 BTC/黄金流动性底部；虚线 20 为警戒线');
-      if (!S.vixSeries || S.vixSeries.length < 2) { Chart.empty(box, 'VIX 历史数据暂不可用'); return; }
+      if (!S.vixSeries || S.vixSeries.length < 2) { Chart.empty(box, '恐慌指数历史数据暂不可用'); return; }
       const cut = Date.now() - Math.max(days, 14) * DAY;
       let pts = S.vixSeries.filter(p => p[0] >= cut);
       if (S.vix && pts.length && Date.now() - pts[pts.length - 1][0] > 12 * 3600000) pts = pts.concat([[Date.now(), S.vix.last]]);
       const hiBand = Math.max(40, ...pts.map(p => p[1]) ) * 1.05;
-      Chart.line(box, { series: [{ name: 'VIX 指数', color: cssVar('--div-neg'), points: pts }], band: { from: 30, to: hiBand }, baseline: 20, yFormat: v => v.toFixed(0), tipFormat: v => v.toFixed(2), xFormat: F.day, tipTitle: fmtYmd });
+      Chart.line(box, { series: [{ name: '恐慌指数', color: cssVar('--div-neg'), points: pts }], band: { from: 30, to: hiBand }, baseline: 20, yFormat: v => v.toFixed(0), tipFormat: v => v.toFixed(2), xFormat: F.day, tipTitle: fmtYmd });
     } else {
       set('sent.title', '大户持仓多空比（Binance 前 20%）');
       set('sent.sub', days > 30 ? '大于 1＝大户偏多（币安统计仅保留近 30 天，90 天视角下已截断）' : '大于 1＝大户持仓偏多（Binance 前 20%）');
@@ -2055,20 +2042,20 @@ body.show-tables .data-table { display: block; }
     if (S.activeTab !== 'gold') return;
     const box = chartBox('goldTrend'), m = S.goldTrendMetric, yrs = S.goldTrendYears, from = yrs ? Date.now() - yrs * 365 * DAY : -Infinity;
     if (m === 'dxy') {
-      set('gtrend.title', '美元指数（合成 DXY）走势');
+      set('gtrend.title', '美元指数走势');
       set('gtrend.sub', '美元回落是黄金与比特币最直接的宏观顺风');
       if (!S.dxySeries || S.dxySeries.length < 2) { Chart.empty(box, '美元指数暂不可用'); return; }
-      Chart.line(box, { series: [{ name: '合成 DXY', color: cssVar('--series-dxy'), points: S.dxySeries.filter(p => p[0] >= from) }], yFormat: v => v.toFixed(1), tipFormat: v => v.toFixed(2), xFormat: fmtYm, tipTitle: fmtYmd });
+      Chart.line(box, { series: [{ name: '美元指数', color: cssVar('--series-dxy'), points: S.dxySeries.filter(p => p[0] >= from) }], yFormat: v => v.toFixed(1), tipFormat: v => v.toFixed(2), xFormat: fmtYm, tipTitle: fmtYmd });
       return;
     }
     if (m === 'vix') {
-      set('gtrend.title', 'CBOE VIX 美股恐慌指数（长周期）');
+      set('gtrend.title', '恐慌指数走势（长周期）');
       set('gtrend.sub', '灰色带（≥30）代表极端流动性恐慌，冲高回落常标志黄金与风险资产恐慌错杀见底；虚线 20 为警戒线');
-      if (!S.vixSeries || S.vixSeries.length < 2) { Chart.empty(box, 'VIX 历史数据暂不可用'); return; }
+      if (!S.vixSeries || S.vixSeries.length < 2) { Chart.empty(box, '恐慌指数历史数据暂不可用'); return; }
       let pts = S.vixSeries.filter(p => p[0] >= from);
       if (S.vix && pts.length && Date.now() - pts[pts.length - 1][0] > 12 * 3600000) pts = pts.concat([[Date.now(), S.vix.last]]);
       const hiBand = Math.max(40, ...pts.map(p => p[1])) * 1.05;
-      Chart.line(box, { series: [{ name: 'CBOE VIX', color: cssVar('--div-neg'), points: pts }], band: { from: 30, to: hiBand }, baseline: 20, yFormat: v => v.toFixed(0), tipFormat: v => v.toFixed(2), xFormat: fmtYm, tipTitle: fmtYmd });
+      Chart.line(box, { series: [{ name: '恐慌指数', color: cssVar('--div-neg'), points: pts }], band: { from: 30, to: hiBand }, baseline: 20, yFormat: v => v.toFixed(0), tipFormat: v => v.toFixed(2), xFormat: fmtYm, tipTitle: fmtYmd });
       return;
     }
     if (m === 'dd') {
@@ -2374,18 +2361,6 @@ body.show-tables .data-table { display: block; }
     renderBtcCard(); renderHalvingCard();
   }
 
-  /* 国际金银比参考（XAUUSDT/XAGUSDT，异常回退 gold-api） */
-  async function refreshMetals() {
-    let [au, ag] = await Promise.all([
-      guard('xau-ref', () => API.futuresTicker24('XAUUSDT')),
-      guard('xag-ref', () => API.futuresTicker24('XAGUSDT'))
-    ]);
-    if (!au) au = await guard('xau-fb', () => API.metalFallback('XAU'));
-    if (!ag) ag = await guard('xag-fb', () => API.metalFallback('XAG'));
-    if (au) S.xauRef = au;
-    if (ag) S.silver = ag;
-    updateGoldTicker(null, false);
-  }
   async function refreshStables() {
     const list = await guard('cg', () => API.cgMarkets(['tether', 'usd-coin', 'dai', 'ethena-usde']));
     if (!list) return;
@@ -2490,7 +2465,6 @@ body.show-tables .data-table { display: block; }
     loadSharedKlines(); loadOiLong(); loadGoldCot(); loadDxy(); loadVixHistory(); loadRealYield(); loadHashrate(); loadShortTerm(false);
 
     every(30000,  refreshFast);
-    every(60000,  refreshMetals);
     every(60000,  refreshVix);
     every(180000, loadRealYield,    { immediate: false });
     every(180000, refreshBasisDvol);
@@ -2510,7 +2484,7 @@ body.show-tables .data-table { display: block; }
       if (document.hidden) return;
       renderStatus();
       const now = Date.now();
-      if (now - lastFast > 30000) { lastFast = now; refreshFast(); refreshMetals(); refreshVix(); }
+      if (now - lastFast > 30000) { lastFast = now; refreshFast(); refreshVix(); }
       if (now - lastSlow > 600000) { lastSlow = now; ensureChain().then(renderHalvingCard); loadSharedKlines(); loadShortTerm(false); }
     });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
