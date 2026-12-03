@@ -407,6 +407,20 @@ svg.viz { display: block; width: 100%; height: 100%; overflow: visible; }
 
 /* ── 延迟构建的数据表 ───────────────────────────────────────────────── */
 .data-table { display: none; margin-top: 10px; max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+/* 历次底部杠杆对照表 */
+.cmp-wrap { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+.cmp-wrap h4 { margin: 0 0 4px; font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+.cmp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.cmp-table { border-collapse: collapse; width: 100%; font-size: 11.5px; min-width: 420px; }
+.cmp-table th, .cmp-table td { padding: 4px 7px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.cmp-table th { color: var(--text-secondary); font-weight: 600; background: var(--surface-2); }
+.cmp-table td { font-family: var(--mono); }
+.cmp-table td:first-child, .cmp-table th:first-child, .cmp-table td:last-child, .cmp-table th:last-child { text-align: left; font-family: var(--font); }
+.cmp-table tr.is-true td:first-child { color: var(--good); font-weight: 600; }
+.cmp-table tr.is-fake td:first-child { color: var(--warn); font-weight: 600; }
+.cmp-table tr.is-now td { background: color-mix(in srgb, var(--series-btc) 10%, transparent); font-weight: 600; }
+.cmp-note { margin: 8px 0 0; font-size: 12px; line-height: 1.6; color: var(--text-secondary); }
+.cmp-note b { color: var(--text-primary); }
 body.show-tables .data-table { display: block; }
 .data-table table { border-collapse: collapse; width: 100%; font-size: 11.5px; }
 .data-table th, .data-table td { padding: 4px 9px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -654,8 +668,8 @@ body.show-tables .data-table { display: block; }
       <figure class="card">
         <figcaption class="cap-row">
           <div>
-            <h3 data-f="btcoi.title">杠杆出清度（较一年高点少多少）</h3>
-            <p data-f="btcoi.sub">看「车轻不轻」：掉进 −35% 以下灰色区后，历史上半年上涨概率 82%</p>
+            <h3 data-f="btcoi.title">杠杆出清度（对照历次底部）</h3>
+            <p data-f="btcoi.sub">历次真底都先把合约持仓从一年高点洗掉 27–36%；进入 −27% 以下灰色区后，历史上半年上涨概率 82%</p>
           </div>
           <div class="cap-controls">
             <div class="seg" id="oiLongMetric">
@@ -671,6 +685,11 @@ body.show-tables .data-table { display: block; }
           </div>
         </figcaption>
         <div class="chart" data-chart="btcOi"></div>
+        <div class="cmp-wrap">
+          <h4>历次底部杠杆对照（币安 BTC 永续）</h4>
+          <div class="cmp-scroll" data-f="btc.bottomCmp">正在读取合约持仓…</div>
+          <p class="cmp-note" data-f="btc.bottomNote"></p>
+        </div>
       </figure>
 
       <figure class="card">
@@ -1744,9 +1763,46 @@ body.show-tables .data-table { display: block; }
   /* 杠杆出清度文字：持仓高于一年高点时显示实际多出的百分比（不再一律显示 0%） */
   function bcarTxt(b, short) {
     if (!b) return '读取中';
-    const pct = Math.abs(b.vsPeak).toFixed(1), est = b.est ? ' · 估算' : '';
-    if (b.newHigh) return short ? `反而多 ${pct}%（创新高${est}）` : `比1年高点多 ${pct}%（${wan(b.coins)}/${wan(b.prevPeak)}枚${est}）`;
-    return short ? `当前少 ${pct}%${b.est ? '（估算）' : ''}` : `较1年高点少 ${pct}%（${wan(b.coins)}/${wan(b.prevPeak)}枚${est}）`;
+    const pct = Math.abs(b.vsPeak).toFixed(1), est = b.est ? '（估算）' : '';
+    if (short) return b.newHigh ? `反而多 ${pct}%（创新高${b.est ? ' · 估算' : ''}）` : `当前少 ${pct}%${est}`;
+    /* 长文本：直接对照历次真底的洗盘幅度（22.11 FTX 27%、22.12 36%、24.08 29%、25.04 28.5%） */
+    return b.newHigh ? `不降反升 +${pct}%${est} · 真底先洗 27–36%` : `已洗 ${pct}%${est} · 真底先洗 27–36%`;
+  }
+
+  /* 历次底部杠杆对照：杠杆率 = 币安 BTC 永续持仓 ÷ 比特币流通量；洗盘幅度 = 持仓距一年高点回撤 */
+  const BOTTOM_REFS = [
+    { d: '2022-06-18', name: '22.06 3AC 低点',  px: 19014, cls: 'is-fake', note: '假底：没洗杠杆，之后又跌 17%' },
+    { d: '2022-10-27', name: '22.10 FTX 暴雷前', px: 20280, cls: '',        note: '杠杆堆到史上最重' },
+    { d: '2022-11-21', name: '22.11 FTX 真底',   px: 15778, cls: 'is-true', note: '真底：一次洗掉 27%' },
+    { d: '2022-12-30', name: '22.12 底部震荡',   px: 16594, cls: 'is-true', note: '底部区间，洗到 36%' },
+    { d: '2024-08-05', name: '24.08 日元平仓',   px: 54344, cls: 'is-true', note: '阶段底' },
+    { d: '2025-04-08', name: '25.04 关税底',     px: 76351, cls: 'is-true', note: '阶段底' }
+  ];
+  function renderBottomCmp() {
+    if (!fld('btc.bottomCmp') || !S.bcarCache || !S.bcarCache.length) return;
+    const byT = new Map(S.bcarCache.map(p => [p.t, p]));
+    const dTxt = v => Math.abs(v) < 0.05 ? '0%' : (v > 0 ? '−' : '+') + Math.abs(v).toFixed(1) + '%';   // v>0 = 已洗
+    const rows = [];
+    for (const r of BOTTOM_REFS) {
+      const p = byT.get(Date.parse(r.d + 'T00:00:00Z')); if (!p) continue;
+      rows.push(`<tr class="${r.cls}"><td>${r.name}</td><td>${F.usd(r.px, 0)}</td><td>${wan(p.coins)}</td><td>${(p.coins / supplyAt(p.t) * 100).toFixed(2)}%</td><td>${dTxt(p.drop)}</td><td>${r.note}</td></tr>`);
+    }
+    const b = liveBcarDrop();
+    const px = S.btc ? S.btc.last : (S.btcDaily && S.btcDaily.length ? S.btcDaily[S.btcDaily.length - 1].c : null);
+    if (b) {
+      const washed = -b.vsPeak;
+      const st = b.newHigh ? '不降反升，创一年新高' : washed >= 27 ? '已达真底洗盘幅度' : '还没洗够';
+      rows.push(`<tr class="is-now"><td>现在${b.live ? '（实时）' : ''}</td><td>${px ? F.usd(px, 0) : '—'}</td><td>${wan(b.coins)}</td><td>${(b.coins / supplyAt(Date.now()) * 100).toFixed(2)}%</td><td>${dTxt(washed)}</td><td>${st}${b.est ? '（估算）' : ''}</td></tr>`);
+    }
+    setHtml('btc.bottomCmp', `<table class="cmp-table"><thead><tr><th>时点</th><th>价格</th><th>持仓（枚）</th><th>杠杆率</th><th>距一年高点</th><th>说明</th></tr></thead><tbody>${rows.join('')}</tbody></table>`);
+    if (b) {
+      const lo = b.peak * (1 - 0.36), hi = b.peak * (1 - 0.27);
+      const like = b.drop >= 27 ? '已经达到历次真底的洗盘幅度'
+        : (b.newHigh || b.drop < 10) ? '更像 <b>22.06 假底</b>（价格暴跌但杠杆没洗），不像 22.11 真底'
+        : '洗了一部分，但还没到历次真底的幅度';
+      setHtml('btc.bottomNote', `现在${like}。按历次真底先洗 27–36% 计算，持仓要降到约 <b>${wan(lo)}–${wan(hi)} 枚</b>才算洗干净。` +
+        `杠杆率只作参考：市场规模和交易所份额逐年变化，不同年份的杠杆率高低不能直接比（回测里单看杠杆率与随机买入无异）。`);
+    }
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -1785,8 +1841,8 @@ body.show-tables .data-table { display: block; }
     let drop = null;
     if (bcar) {
       drop = Math.max(0, bcar.drop);
-      const s = drop >= 35 ? 'ok' : drop >= 20 ? 'mid' : 'no';
-      r2 = { t: '杠杆清干净', s, v: `${bcarTxt(bcar)} · 需少≥35%` };
+      const s = drop >= 27 ? 'ok' : drop >= 20 ? 'mid' : 'no';
+      r2 = { t: '杠杆清干净', s, v: bcarTxt(bcar) };
     }
     rows.push(r2);
 
@@ -1855,6 +1911,7 @@ body.show-tables .data-table { display: block; }
     if (S.tlsr && S.tlsr.length) bits.push(`<span>大户多空比 <b>${F.num(S.tlsr[S.tlsr.length - 1].ratio, 2)}</b>${S.tlsrEst ? '（估算）' : ''}</span>`);
     if (S.vix) bits.push(`<span>恐慌指数 <b>${F.num(S.vix.last, 2)}</b>${isFinite(S.vix.yrHi) ? ` (52周高 ${F.num(S.vix.yrHi, 1)})` : ''}</span>`);
     if (bits.length) setHtml('btc.meta', bits.join(''));
+    renderBottomCmp();
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -2086,7 +2143,7 @@ body.show-tables .data-table { display: block; }
         },
         {
           id: 'base', step: '阶段 3/4', badge: '筑底中', verdict: '底部特征显现 · 差右侧确认', tone: 'warn',
-          cond: '达标 ≥ 3 项且杠杆至少部分出清（回撤 ≥ 20%），或「价格够便宜 + 杠杆清干净（回撤 ≥ 35%）」同时绿灯（但未满 4 项共振）。',
+          cond: '达标 ≥ 3 项且杠杆至少部分出清（回撤 ≥ 20%），或「价格够便宜 + 杠杆清干净（回撤 ≥ 27%）」同时绿灯（但未满 4 项共振）。',
           act: '核心底牌大多到位，可开始左侧分批布局现货，同时跟踪美盘 Coinbase 溢价转正与收盘站上 20 日线。'
         },
         {
@@ -2097,7 +2154,7 @@ body.show-tables .data-table { display: block; }
       ],
       thresholds: [
         '价格够便宜：Mayer ≤ 0.85 或 ≤ 200W×1.05（绿）；≤ 1.05（黄）',
-        '杠杆清干净：持仓较 1 年高点回撤 ≥ 35%（绿）；20–35%（黄）；< 20%（红）',
+        '杠杆清干净：持仓较 1 年高点回撤 ≥ 27%（绿，历次真底 27–36%）；20–27%（黄）；< 20%（红）',
         '情绪够恐慌：恐贪指数 ≤ 25（绿）；26–40（黄）；> 40（红）',
         '费率冷/矿工投降：年化费率 ≤ 5% 或 30D<60D 算力（绿）；≤ 11%（黄）',
         '美盘接盘 & 止跌：Coinbase 溢价 ≥ +0.02% 且昨收 > 20D 线（绿）；满足其一（黄）'
@@ -2194,7 +2251,7 @@ body.show-tables .data-table { display: block; }
           : `但合约持仓较 1 年高点仅回撤 <b>${dropTxt}</b>（低于 20% 红线，杠杆车仍偏重）`;
         return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>——5 项中已有 <b>${sc.okN}/5</b> 项绿灯，${oiTxt}。<br>` +
           `<b>→ 进入第 3 档「筑底中」：</b>合约持仓回撤扩大至 <b>≥20%</b>${need20}，且保持 ≥3 项绿灯。<br>` +
-          `<b>→ 进入第 4 档「真底共振」：</b>持仓回撤 <b>≥20%</b> 且绿灯达 <b>≥4/5</b>（回撤到 ≥35% 会直接点亮第 2 项绿灯，或由「美盘接盘 & 止跌」补齐）。未绿项：${notOk}。`;
+          `<b>→ 进入第 4 档「真底共振」：</b>持仓回撤 <b>≥20%</b> 且绿灯达 <b>≥4/5</b>（回撤到 ≥27% 会直接点亮第 2 项绿灯，或由「美盘接盘 & 止跌」补齐）。未绿项：${notOk}。`;
       }
       if (sc.id === 'wait') {
         return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>——仅 <b>${sc.okN}/5</b> 项绿灯${sc.mayer != null ? `（Mayer ${sc.mayer.toFixed(2)}×）` : ''}。<br>` +
@@ -2290,7 +2347,7 @@ body.show-tables .data-table { display: block; }
     { t: Date.UTC(2028, 3, 15),  kind: 'halving', label: '第五次减半',     short: '减半' }
   ];
   const BCAR_MARKS = [
-    { t: Date.UTC(2022, 5, 18),  kind: 'bottom', label: '22.06 LUNA', short: '22.06' },
+    { t: Date.UTC(2022, 5, 18),  kind: 'bottom', label: '22.06 3AC 假底', short: '22.06' },
     { t: Date.UTC(2022, 10, 21), kind: 'bottom', label: '22.11 FTX',  short: '22.11' },
     { t: Date.UTC(2023, 8, 11),  kind: 'bottom', label: '23.09 低点', short: '23.09' },
     { t: Date.UTC(2024, 7, 5),   kind: 'bottom', label: '24.08 低点', short: '24.08' },
@@ -2344,8 +2401,8 @@ body.show-tables .data-table { display: block; }
     const box = chartBox('btcOi');
     const m = S.oiLongMetric, from = S.oiLongYears ? Date.now() - S.oiLongYears * 365 * DAY : -Infinity;
     if (m === 'drop') {
-      set('btcoi.title', '杠杆出清度（较一年高点少多少）');
-      set('btcoi.sub', '看「车轻不轻」：掉进 −35% 以下灰色区后，历史上半年上涨概率 82%');
+      set('btcoi.title', '杠杆出清度（对照历次底部）');
+      set('btcoi.sub', '历次真底都先把合约持仓从一年高点洗掉 27–36%；进入 −27% 以下灰色区后，历史上半年上涨概率 82%');
       const ser = (S.bcarCache || []).filter(p => p.t >= from);
       if (ser.length < 2) { Chart.empty(box, '正在加载合约持仓…'); return; }
       const pts = ser.map(p => [p.t, -p.drop]);
@@ -2353,7 +2410,7 @@ body.show-tables .data-table { display: block; }
       if (lv && lv.live && Date.now() > pts[pts.length - 1][0]) pts.push([Date.now(), lv.vsPeak]);
       Chart.line(box, {
         series: [{ name: '距一年高点回撤', color: cssVar('--series-btc'), points: pts }],
-        band: { from: -60, to: -35 }, marks: BCAR_MARKS,
+        band: { from: -60, to: -27 }, marks: BCAR_MARKS,
         yFormat: v => v.toFixed(0) + '%', tipFormat: v => v > 0.05 ? '比一年高点多 ' + v.toFixed(1) + '%' : v >= 0 ? '持平' : '少了 ' + (-v).toFixed(1) + '%',
         xFormat: fmtYm, tipTitle: fmtYmd
       });
@@ -2710,6 +2767,7 @@ body.show-tables .data-table { display: block; }
       guard('paxg-fb', () => API.ticker24('PAXGUSDT')).then(t => { if (t) updateGoldTicker(t, false); });
     }
     renderBtcCard(); renderHalvingCard();
+    if (S.oiLongMetric === 'drop') renderBtcOiChart();   // 让杠杆图末端的实时点跟着刷新
   }
 
   async function refreshBasisDvol() {
