@@ -1705,9 +1705,18 @@ body.show-tables .data-table { display: block; }
   function liveBcarDrop() {
     const last = S.bcarCache && S.bcarCache[S.bcarCache.length - 1];
     if (!last) return null;
-    const coins = (S.oiCoins && S.oiCoins > 0) ? S.oiCoins : last.coins;
-    const peak = Math.max(last.peak, coins);
-    return { drop: Math.max(0, (1 - coins / peak) * 100), coins, peak, live: !!(S.oiCoins && S.oiCoins > 0) };
+    const live = !!(S.oiCoins && S.oiCoins > 0);
+    const coins = live ? S.oiCoins : last.coins;
+    const prevPeak = last.peak;                    // 近一年日快照最高（不含实时）
+    const vsPeak = (coins / prevPeak - 1) * 100;   // 正数 = 比一年高点还多（还在加杠杆），负数 = 已回撤
+    return { drop: Math.max(0, -vsPeak), vsPeak, newHigh: vsPeak > 0, coins, peak: Math.max(prevPeak, coins), prevPeak, live };
+  }
+  /* 杠杆出清度文字：持仓高于一年高点时显示实际多出的百分比（不再一律显示 0%） */
+  function bcarTxt(b, short) {
+    if (!b) return '读取中';
+    const pct = Math.abs(b.vsPeak).toFixed(1);
+    if (b.newHigh) return short ? `反而多 ${pct}%（创新高）` : `比1年高点多 ${pct}%（${wan(b.coins)}/${wan(b.prevPeak)}枚）`;
+    return short ? `当前少 ${pct}%` : `较1年高点少 ${pct}%（${wan(b.coins)}/${wan(b.prevPeak)}枚）`;
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -1747,7 +1756,7 @@ body.show-tables .data-table { display: block; }
     if (bcar) {
       drop = Math.max(0, bcar.drop);
       const s = drop >= 35 ? 'ok' : drop >= 20 ? 'mid' : 'no';
-      r2 = { t: '杠杆清干净', s, v: `较1年高点少 ${drop.toFixed(0)}% (需≥35%)` };
+      r2 = { t: '杠杆清干净', s, v: `${bcarTxt(bcar)} · 需少≥35%` };
     }
     rows.push(r2);
 
@@ -1794,7 +1803,10 @@ body.show-tables .data-table { display: block; }
       action = '<b>建议：</b>估值、杠杆出清与恐慌情绪已形成共振，可按计划分批买入现货；右侧确认看站稳 20 日均线。';
     } else if ((r1.s === 'ok' || okN >= 3) && r2.s === 'no') {
       scId = 'left'; tone = 'warn'; badge = '左侧低估'; verdict = '已入低估区 · 等杠杆出清';
-      action = `<b>建议：</b>价格与情绪已经很便宜，但合约杠杆仅清掉 ${drop != null ? drop.toFixed(0) : '—'}%（车还重），谨防插针扫杠杆；<b>只适合小仓定投现货</b>，重仓等持仓回撤扩大或站稳 20 日线。`;
+      const levTxt = bcar && bcar.newHigh
+        ? `合约持仓不降反升、比一年高点还多 ${bcar.vsPeak.toFixed(1)}%（车更重）`
+        : `合约杠杆仅清掉 ${drop != null ? drop.toFixed(0) : '—'}%（车还重）`;
+      action = `<b>建议：</b>价格与情绪已经很便宜，但${levTxt}，谨防插针扫杠杆；<b>只适合小仓定投现货</b>，重仓等持仓回撤扩大或站稳 20 日线。`;
     } else if (okN >= 3 || (r1.s === 'ok' && r2.s === 'ok')) {
       scId = 'base'; tone = 'warn'; badge = '筑底中'; verdict = '底部特征显现 · 差右侧确认';
       action = '<b>建议：</b>核心底牌大多到位，可开始左侧分批布局现货，同时跟踪美盘 Coinbase 溢价转正与站上 20 日均线。';
@@ -1802,7 +1814,7 @@ body.show-tables .data-table { display: block; }
     card.dataset.tone = tone;
     set('dc.btc.badge', badge); set('dc.btc.verdict', verdict); setHtml('dc.btc.action', action);
 
-    S.sc.btc = { id: scId, tone, badge, verdict, okN, drop, mayer, rows };
+    S.sc.btc = { id: scId, tone, badge, verdict, okN, drop, vsPeak: bcar ? bcar.vsPeak : null, mayer, rows };
     syncScenarioUI();
 
     const bits = [];
@@ -1948,7 +1960,7 @@ body.show-tables .data-table { display: block; }
     rows.push({
       t: '③ 合约杠杆少 ≥20%',
       s: bl ? (bl.drop >= 20 ? 'ok' : 'no') : 'wait',
-      v: bl ? `当前少 ${Math.max(0, bl.drop).toFixed(0)}%` : '读取中'
+      v: bcarTxt(bl, true)
     });
     const basisOk = !S.basis || S.basis.ann <= 15;
     rows.push({
@@ -2142,11 +2154,15 @@ body.show-tables .data-table { display: block; }
     if (tab === 'btc') {
       const idxMap = { wait: 1, left: 2, base: 3, bottom: 4 };
       const idx = idxMap[sc.id] || 1;
-      const dropTxt = sc.drop != null ? `${sc.drop.toFixed(0)}%` : '读取中';
+      const newHigh = sc.vsPeak != null && sc.vsPeak > 0;
+      const dropTxt = sc.drop == null ? '读取中' : newHigh ? `+${sc.vsPeak.toFixed(1)}%（高于 1 年高点）` : `${sc.drop.toFixed(0)}%`;
       const notOk = (sc.rows || []).filter(r => r.s !== 'ok').map(r => r.t).join('、') || '无';
       if (sc.id === 'left') {
         const need20 = sc.drop != null ? `（还差约 <b>${Math.max(0, 20 - sc.drop).toFixed(0)}</b> 个百分点）` : '';
-        return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>——5 项中已有 <b>${sc.okN}/5</b> 项绿灯，但合约持仓较 1 年高点仅回撤 <b>${dropTxt}</b>（低于 20% 红线，杠杆车仍偏重）。<br>` +
+        const oiTxt = newHigh
+          ? `但合约持仓不降反升，比 1 年高点还多 <b>${sc.vsPeak.toFixed(1)}%</b>（创新高，杠杆车更重）`
+          : `但合约持仓较 1 年高点仅回撤 <b>${dropTxt}</b>（低于 20% 红线，杠杆车仍偏重）`;
+        return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>——5 项中已有 <b>${sc.okN}/5</b> 项绿灯，${oiTxt}。<br>` +
           `<b>→ 进入第 3 档「筑底中」：</b>合约持仓回撤扩大至 <b>≥20%</b>${need20}，且保持 ≥3 项绿灯。<br>` +
           `<b>→ 进入第 4 档「真底共振」：</b>持仓回撤 <b>≥20%</b> 且绿灯达 <b>≥4/5</b>（回撤到 ≥35% 会直接点亮第 2 项绿灯，或由「美盘接盘 & 止跌」补齐）。未绿项：${notOk}。`;
       }
@@ -2194,7 +2210,7 @@ body.show-tables .data-table { display: block; }
     const tab = S.scenarioTab || 'btc';
     const def = SCENARIO_DEFS[tab];
     const sc = S.sc[tab];
-    const key = tab + '|' + (sc ? [sc.id, sc.okN, sc.drop != null ? sc.drop.toFixed(0) : '', sc.ddLive != null ? sc.ddLive.toFixed(0) : '', (sc.rows || []).map(r => r.s).join('')].join(':') : 'none');
+    const key = tab + '|' + (sc ? [sc.id, sc.okN, sc.drop != null ? sc.drop.toFixed(0) : '', sc.vsPeak != null ? sc.vsPeak.toFixed(0) : '', sc.ddLive != null ? sc.ddLive.toFixed(0) : '', (sc.rows || []).map(r => r.s).join('')].join(':') : 'none');
     if (!force && key === S.scKey) return;
     S.scKey = key;
 
@@ -2302,10 +2318,13 @@ body.show-tables .data-table { display: block; }
       set('btcoi.sub', '看「车轻不轻」：掉进 −35% 以下灰色区后，历史上半年上涨概率 82%');
       const ser = (S.bcarCache || []).filter(p => p.t >= from);
       if (ser.length < 2) { Chart.empty(box, '正在加载合约持仓…'); return; }
+      const pts = ser.map(p => [p.t, -p.drop]);
+      const lv = liveBcarDrop();   // 追加实时点：持仓创新高时显示为正数
+      if (lv && lv.live && Date.now() > pts[pts.length - 1][0]) pts.push([Date.now(), lv.vsPeak]);
       Chart.line(box, {
-        series: [{ name: '距一年高点回撤', color: cssVar('--series-btc'), points: ser.map(p => [p.t, -p.drop]) }],
+        series: [{ name: '距一年高点回撤', color: cssVar('--series-btc'), points: pts }],
         band: { from: -60, to: -35 }, marks: BCAR_MARKS,
-        yFormat: v => v.toFixed(0) + '%', tipFormat: v => v >= 0 ? '持平' : '少了 ' + (-v).toFixed(1) + '%',
+        yFormat: v => v.toFixed(0) + '%', tipFormat: v => v > 0.05 ? '比一年高点多 ' + v.toFixed(1) + '%' : v >= 0 ? '持平' : '少了 ' + (-v).toFixed(1) + '%',
         xFormat: fmtYm, tipTitle: fmtYmd
       });
       return;
