@@ -1362,6 +1362,22 @@ body.show-tables .data-table { display: block; }
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .finally(() => clearTimeout(timer));
   }
+  /* 币安合约类数据（资金费率 / 大户多空比 / 持仓历史 / 季合基差）：
+     自有域名下 Worker 被币安屏蔽（403），只能给 Bybit/OKX/Deribit 推算的近似值。
+     所以先让浏览器直连币安（3 秒），连上就是精确值；连不上再走 Worker，并返回 est=true 供看板标注「估算」。 */
+  function bnFirst(key, prefix, directBase, path, ttl) {
+    const direct = directBase + path;
+    if (!EDGE) return j(key, direct, ttl).then(d => ({ d, est: false }));
+    const ck = 'bnFirst:' + direct, c = CACHE.get(ck);
+    if (c && Date.now() - c.at < ttl) return c.p;
+    const p = quickJson(direct, 3000)
+      .then(d => { mark(key, true); return { d, est: false }; })
+      .catch(() => j(key, ep(prefix, directBase, path), ttl).then(d => ({ d, est: true })));
+    CACHE.set(ck, { at: Date.now(), p });
+    p.catch(() => CACHE.delete(ck));
+    return p;
+  }
+  const withEst = (rows, est) => { rows.est = est; return rows; };
 
   /* 在自有域名 / Cloudflare Worker 下自动切走同源边缘代理（国内免代理直连 + 绕过 CORS），
      在本地 file:// 或 github.io 下保持全浏览器直连。 */
@@ -1398,14 +1414,14 @@ body.show-tables .data-table { display: block; }
         .then(rows => rows.map(r => ({ t: r[0], o: num(r[1]), h: num(r[2]), l: num(r[3]), c: num(r[4]) })));
     },
     premiumIndex(sym) {
-      return j('futures', ep('futures', 'https://fapi.binance.com', `/fapi/v1/premiumIndex?symbol=${sym}`), 15000).then(d => ({
-        mark: num(d.markPrice), index: num(d.indexPrice), fundingRate: num(d.lastFundingRate), nextFundingTime: d.nextFundingTime
+      return bnFirst('futures', 'futures', 'https://fapi.binance.com', `/fapi/v1/premiumIndex?symbol=${sym}`, 15000).then(({ d, est }) => ({
+        mark: num(d.markPrice), index: num(d.indexPrice), fundingRate: num(d.lastFundingRate), nextFundingTime: d.nextFundingTime, est
       }));
     },
     coinmPremiumAll() {
-      return j('dapi', ep('dapi', 'https://dapi.binance.com', '/dapi/v1/premiumIndex'), 120000).then(rows =>
-        rows.filter(r => r.pair === 'BTCUSD').map(r => ({ symbol: r.symbol, mark: num(r.markPrice), index: num(r.indexPrice) }))
-      );
+      return bnFirst('dapi', 'dapi', 'https://dapi.binance.com', '/dapi/v1/premiumIndex', 120000).then(({ d, est }) => withEst(
+        d.filter(r => r.pair === 'BTCUSD').map(r => ({ symbol: r.symbol, mark: num(r.markPrice), index: num(r.indexPrice) })), est
+      ));
     },
     openInterest(sym) {
       const direct = `https://fapi.binance.com/fapi/v1/openInterest?symbol=${sym}`;
@@ -1418,16 +1434,16 @@ body.show-tables .data-table { display: block; }
       return quickJson(direct, 3000).then(d => { mark('futures', true); return exact(d); }).catch(viaEdge);
     },
     openInterestHist(sym, period, limit) {
-      return j('futures', ep('futures', 'https://fapi.binance.com', `/futures/data/openInterestHist?symbol=${sym}&period=${period}&limit=${limit}`), 120000)
-        .then(rows => rows.map(r => ({ t: r.timestamp, coins: num(r.sumOpenInterest), usd: num(r.sumOpenInterestValue) })));
+      return bnFirst('futures', 'futures', 'https://fapi.binance.com', `/futures/data/openInterestHist?symbol=${sym}&period=${period}&limit=${limit}`, 120000)
+        .then(({ d, est }) => withEst(d.map(r => ({ t: r.timestamp, coins: num(r.sumOpenInterest), usd: num(r.sumOpenInterestValue) })), est));
     },
     fundingHistory(sym, limit) {
-      return j('futures', ep('futures', 'https://fapi.binance.com', `/fapi/v1/fundingRate?symbol=${sym}&limit=${limit}`), 300000)
-        .then(rows => rows.map(r => ({ t: r.fundingTime, rate: num(r.fundingRate) })));
+      return bnFirst('futures', 'futures', 'https://fapi.binance.com', `/fapi/v1/fundingRate?symbol=${sym}&limit=${limit}`, 300000)
+        .then(({ d, est }) => withEst(d.map(r => ({ t: r.fundingTime, rate: num(r.fundingRate) })), est));
     },
     topTraderPosition(sym, period, limit) {
-      return j('futures', ep('futures', 'https://fapi.binance.com', `/futures/data/topLongShortPositionRatio?symbol=${sym}&period=${period}&limit=${limit}`), 120000)
-        .then(rows => rows.map(r => ({ t: r.timestamp, ratio: num(r.longShortRatio) })));
+      return bnFirst('futures', 'futures', 'https://fapi.binance.com', `/futures/data/topLongShortPositionRatio?symbol=${sym}&period=${period}&limit=${limit}`, 120000)
+        .then(({ d, est }) => withEst(d.map(r => ({ t: r.timestamp, ratio: num(r.longShortRatio) })), est));
     },
     coinbase(product) {
       return j('coinbase', ep('coinbase', 'https://api.exchange.coinbase.com', `/products/${product}/ticker`), 15000).then(d => ({ price: num(d.price) }));
@@ -1787,7 +1803,7 @@ body.show-tables .data-table { display: block; }
     if (annFund != null || S.hr) {
       const hrHit = S.hr && (S.hr.capitulating || S.hr.recentCrossDays != null);
       const s = (annFund != null && annFund <= 5) || hrHit ? 'ok' : (annFund != null && annFund <= 11 ? 'mid' : 'no');
-      const fTxt = annFund != null ? `费率 ${F.pct(annFund, 1)}` : '';
+      const fTxt = annFund != null ? `费率 ${F.pct(annFund, 1)}${S.fundingEst ? '（估算）' : ''}` : '';
       const hTxt = S.hr ? (S.hr.capitulating ? '矿工投降' : S.hr.recentCrossDays != null ? '算力金叉' : '算力正常') : '';
       r4 = { t: '费率冷 / 矿工投降', s, v: [fTxt, hTxt].filter(Boolean).join(' · ') };
     }
@@ -1834,9 +1850,9 @@ body.show-tables .data-table { display: block; }
     const bits = [];
     if (S.stableTrad != null) bits.push(`<span>传统稳定币干火药 <b>$${F.big(S.stableTrad)}</b>${S.stableDeltaTxt ? ` (${S.stableDeltaTxt})` : ''}</span>`);
     if (S.stableUsde != null) bits.push(`<span>USDe 套利盘 <b>$${F.big(S.stableUsde)}</b></span>`);
-    if (S.basis) bits.push(`<span>季合(${S.basis.symbol.slice(-6)})基差 <b>${F.pct(S.basis.ann, 1)}</b></span>`);
+    if (S.basis) bits.push(`<span>季合(${S.basis.symbol.slice(-6)})基差 <b>${F.pct(S.basis.ann, 1)}</b>${S.basis.est ? '（估算）' : ''}</span>`);
     if (S.okxCoins) bits.push(`<span>OKX 永续校验 <b>${F.num(S.okxCoins, 0)} 枚</b></span>`);
-    if (S.tlsr && S.tlsr.length) bits.push(`<span>大户多空比 <b>${F.num(S.tlsr[S.tlsr.length - 1].ratio, 2)}</b></span>`);
+    if (S.tlsr && S.tlsr.length) bits.push(`<span>大户多空比 <b>${F.num(S.tlsr[S.tlsr.length - 1].ratio, 2)}</b>${S.tlsrEst ? '（估算）' : ''}</span>`);
     if (S.vix) bits.push(`<span>恐慌指数 <b>${F.num(S.vix.last, 2)}</b>${isFinite(S.vix.yrHi) ? ` (52周高 ${F.num(S.vix.yrHi, 1)})` : ''}</span>`);
     if (bits.length) setHtml('btc.meta', bits.join(''));
   }
@@ -1980,7 +1996,7 @@ body.show-tables .data-table { display: block; }
     rows.push({
       t: '④ 费率低且基差不热',
       s: avg7dAnn != null ? (avg7dAnn <= 11 && basisOk ? 'ok' : 'no') : 'wait',
-      v: avg7dAnn != null ? `永续 ${F.pct(avg7dAnn, 1)}${S.basis ? ` / 季 ${F.pct(S.basis.ann, 1)}` : ''}` : '读取中'
+      v: avg7dAnn != null ? `永续 ${F.pct(avg7dAnn, 1)}${S.basis ? ` / 季 ${F.pct(S.basis.ann, 1)}` : ''}${(S.fundingHistEst || (S.basis && S.basis.est)) ? '（估算）' : ''}` : '读取中'
     });
     let r5 = { t: '⑤ 止跌14天且站上20日线', must: true, s: 'wait', v: '读取中' };
     if (k && lastClosed) {
@@ -2039,8 +2055,8 @@ body.show-tables .data-table { display: block; }
     /* 复盘 Tab 内的成本明细 */
     const cRows = [];
     if (liq) cRows.push(`<li><b>估算 2 倍逐仓强平价</b>：${F.usd(liq, 0)}（${ma200w ? (liqSafe ? `低于 200 周均线 ${F.usd(ma200w, 0)}，安全垫较厚` : `高于 200 周均线 ${F.usd(ma200w, 0)}，谨防插针`) : '距现价 −49.6%'}）。</li>`);
-    if (avg7dAnn != null) cRows.push(`<li><b>永续近 7 天年化费率</b>：${F.pct(avg7dAnn, 1)}（2 倍仓位实际吃掉本金约 ${F.pct(avg7dAnn * 2, 1)}/年）。</li>`);
-    if (S.basis) cRows.push(`<li><b>币本位季度合约 (${S.basis.symbol.slice(-6)}) 年化基差</b>：${F.pct(S.basis.ann, 1)}（可一次性锁定到期成本，避免牛市费率暴涨）。</li>`);
+    if (avg7dAnn != null) cRows.push(`<li><b>永续近 7 天年化费率</b>：${F.pct(avg7dAnn, 1)}${S.fundingHistEst ? '（估算）' : ''}（2 倍仓位实际吃掉本金约 ${F.pct(avg7dAnn * 2, 1)}/年）。</li>`);
+    if (S.basis) cRows.push(`<li><b>币本位季度合约 (${S.basis.symbol.slice(-6)}) 年化基差</b>：${F.pct(S.basis.ann, 1)}${S.basis.est ? '（估算）' : ''}（可一次性锁定到期成本，避免牛市费率暴涨）。</li>`);
     if (S.dvol != null || S.rvol30 != null || S.vix) {
       const vt = [];
       if (S.dvol != null) vt.push(`Deribit DVOL ${S.dvol.toFixed(1)}%`);
@@ -2362,7 +2378,7 @@ body.show-tables .data-table { display: block; }
     const box = chartBox('sentChart'), m = S.sentMetric, days = S.days;
     if (m === 'funding') {
       set('sent.title', '资金费率走势（日均年化）');
-      set('sent.sub', '红柱（负费率）代表空头反付多头利息，常见于底部出清');
+      set('sent.sub', '红柱（负费率）代表空头反付多头利息，常见于底部出清' + (S.fundingHistEst ? '（当前连不上币安，为估算值）' : ''));
       if (!S.fundingHist || S.fundingHist.length < 3) { Chart.empty(box, '正在加载资金费率…'); return; }
       const byDay = new Map();
       S.fundingHist.forEach(x => { const d = Math.floor(x.t / DAY) * DAY; const c = byDay.get(d) || [0, 0]; c[0] += x.rate; c[1]++; byDay.set(d, c); });
@@ -2384,7 +2400,7 @@ body.show-tables .data-table { display: block; }
       Chart.line(box, { series: [{ name: '恐慌指数', color: cssVar('--div-neg'), points: pts }], band: { from: 30, to: hiBand }, baseline: 20, yFormat: v => v.toFixed(0), tipFormat: v => v.toFixed(2), xFormat: F.day, tipTitle: fmtYmd });
     } else {
       set('sent.title', '大户持仓多空比（Binance 前 20%）');
-      set('sent.sub', days > 30 ? '大于 1＝大户偏多（币安统计仅保留近 30 天，90 天视角下已截断）' : '大于 1＝大户持仓偏多（Binance 前 20%）');
+      set('sent.sub', (days > 30 ? '大于 1＝大户偏多（币安统计仅保留近 30 天，90 天视角下已截断）' : '大于 1＝大户持仓偏多（Binance 前 20%）') + (S.tlsrEst ? '（当前连不上币安，为估算值）' : ''));
       if (!S.tlsr || S.tlsr.length < 2) { Chart.empty(box, '大户多空比暂不可用'); return; }
       Chart.line(box, { series: [{ name: '大户多空比', color: cssVar('--seq-1'), points: S.tlsr.map(d => [d.t, d.ratio]) }], baseline: 1, yFormat: v => F.num(v, 2), xFormat: days <= 7 ? F.dayHour : F.day, tipTitle: F.dayHour });
     }
@@ -2667,9 +2683,9 @@ body.show-tables .data-table { display: block; }
       );
     }
     const [tlsr, fng, fh, ut, uc] = await Promise.all(tasks);
-    if (tlsr && tlsr.length) S.tlsr = tlsr;
+    if (tlsr && tlsr.length) { S.tlsr = tlsr; S.tlsrEst = !!tlsr.est; }
     if (fng && fng.length) S.fng = fng;
-    if (fh && fh.length) S.fundingHist = fh;
+    if (fh && fh.length) { S.fundingHist = fh; S.fundingHistEst = !!fh.est; }
     if (ut && uc && ut.length) {
       const m = new Map(uc.map(x => [new Date(x.t).toDateString(), x.v]));
       const pts = ut.map(x => [x.t, x.v + (m.get(new Date(x.t).toDateString()) || 0)]).filter(x => isFinite(x[1]));
@@ -2687,7 +2703,7 @@ body.show-tables .data-table { display: block; }
       guard('okx', () => API.okxOi())
     ]);
     if (oi) { S.oiCoins = oi.coins; S.oiEst = !!oi.est; }
-    if (pi) S.fundingRate = pi.fundingRate;
+    if (pi) { S.fundingRate = pi.fundingRate; S.fundingEst = !!pi.est; }
     if (cb && cb.price > 0) S.cbPrice = cb.price;
     if (okx) S.okxCoins = okx.coins;
     if (S.wsState !== 'live') {
@@ -2708,6 +2724,7 @@ body.show-tables .data-table { display: block; }
       }
       cands.sort((a, b) => a.daysLeft - b.daysLeft);
       S.basis = cands.find(c => c.daysLeft >= 25) || cands[cands.length - 1] || null;
+      if (S.basis) S.basis.est = !!cm.est;
     }
     if (dv) S.dvol = dv.dvol;
     renderBtcCard(); renderHalvingCard();
