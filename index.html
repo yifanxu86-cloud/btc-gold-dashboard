@@ -1355,6 +1355,13 @@ body.show-tables .data-table { display: block; }
 
   const j = (k, u, t) => req(k, u, t, false);
   const text = (k, u, t) => req(k, u, t, true);
+  /* 单次快速直连（不重试、不缓存），用于「先直连、失败再走代理」的关键实时数据 */
+  function quickJson(url, ms) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+    return fetch(url, { signal: ctl.signal, mode: 'cors', cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .finally(() => clearTimeout(timer));
+  }
 
   /* 在自有域名 / Cloudflare Worker 下自动切走同源边缘代理（国内免代理直连 + 绕过 CORS），
      在本地 file:// 或 github.io 下保持全浏览器直连。 */
@@ -1401,7 +1408,14 @@ body.show-tables .data-table { display: block; }
       );
     },
     openInterest(sym) {
-      return j('futures', ep('futures', 'https://fapi.binance.com', `/fapi/v1/openInterest?symbol=${sym}`), 15000).then(d => ({ coins: num(d.openInterest), t: d.time }));
+      const direct = `https://fapi.binance.com/fapi/v1/openInterest?symbol=${sym}`;
+      const exact = d => ({ coins: num(d.openInterest), t: d.time, est: false, src: 'binance' });
+      if (!EDGE) return j('futures', direct, 15000).then(exact);
+      /* 自有域名：Worker 连不上币安合约时会用「昨日币安存档 × Bybit 涨跌」推算整点值，偏差可达 5% 以上。
+         所以先让浏览器直连币安（能连上就是精确实时值），3 秒连不上再走边缘代理，并标记为估算。 */
+      const viaEdge = () => j('futures', ep('futures', 'https://fapi.binance.com', `/fapi/v1/openInterest?symbol=${sym}`), 15000)
+        .then(d => ({ coins: num(d.openInterest), t: d.time, est: !!d.estimated || Number(d.time) % 3600000 === 0, src: 'edge' }));
+      return quickJson(direct, 3000).then(d => { mark('futures', true); return exact(d); }).catch(viaEdge);
     },
     openInterestHist(sym, period, limit) {
       return j('futures', ep('futures', 'https://fapi.binance.com', `/futures/data/openInterestHist?symbol=${sym}&period=${period}&limit=${limit}`), 120000)
@@ -1709,14 +1723,14 @@ body.show-tables .data-table { display: block; }
     const coins = live ? S.oiCoins : last.coins;
     const prevPeak = last.peak;                    // 近一年日快照最高（不含实时）
     const vsPeak = (coins / prevPeak - 1) * 100;   // 正数 = 比一年高点还多（还在加杠杆），负数 = 已回撤
-    return { drop: Math.max(0, -vsPeak), vsPeak, newHigh: vsPeak > 0, coins, peak: Math.max(prevPeak, coins), prevPeak, live };
+    return { drop: Math.max(0, -vsPeak), vsPeak, newHigh: vsPeak > 0, coins, peak: Math.max(prevPeak, coins), prevPeak, live, est: live && !!S.oiEst };
   }
   /* 杠杆出清度文字：持仓高于一年高点时显示实际多出的百分比（不再一律显示 0%） */
   function bcarTxt(b, short) {
     if (!b) return '读取中';
-    const pct = Math.abs(b.vsPeak).toFixed(1);
-    if (b.newHigh) return short ? `反而多 ${pct}%（创新高）` : `比1年高点多 ${pct}%（${wan(b.coins)}/${wan(b.prevPeak)}枚）`;
-    return short ? `当前少 ${pct}%` : `较1年高点少 ${pct}%（${wan(b.coins)}/${wan(b.prevPeak)}枚）`;
+    const pct = Math.abs(b.vsPeak).toFixed(1), est = b.est ? ' · 估算' : '';
+    if (b.newHigh) return short ? `反而多 ${pct}%（创新高${est}）` : `比1年高点多 ${pct}%（${wan(b.coins)}/${wan(b.prevPeak)}枚${est}）`;
+    return short ? `当前少 ${pct}%${b.est ? '（估算）' : ''}` : `较1年高点少 ${pct}%（${wan(b.coins)}/${wan(b.prevPeak)}枚${est}）`;
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -2672,7 +2686,7 @@ body.show-tables .data-table { display: block; }
       guard('cb', () => API.coinbase('BTC-USD')),
       guard('okx', () => API.okxOi())
     ]);
-    if (oi) S.oiCoins = oi.coins;
+    if (oi) { S.oiCoins = oi.coins; S.oiEst = !!oi.est; }
     if (pi) S.fundingRate = pi.fundingRate;
     if (cb && cb.price > 0) S.cbPrice = cb.price;
     if (okx) S.okxCoins = okx.coins;
