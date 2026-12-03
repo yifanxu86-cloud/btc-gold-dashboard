@@ -411,7 +411,7 @@ svg.viz { display: block; width: 100%; height: 100%; overflow: visible; }
 .cmp-wrap { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
 .cmp-wrap h4 { margin: 0 0 4px; font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
 .cmp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.cmp-table { border-collapse: collapse; width: 100%; font-size: 11.5px; min-width: 420px; }
+.cmp-table { border-collapse: collapse; width: 100%; font-size: 11.5px; min-width: 560px; }
 .cmp-table th, .cmp-table td { padding: 4px 7px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .cmp-table th { color: var(--text-secondary); font-weight: 600; background: var(--surface-2); }
 .cmp-table td { font-family: var(--mono); }
@@ -703,7 +703,7 @@ body.show-tables .data-table { display: block; }
               <button type="button" data-metric="funding" class="is-on">费率</button>
               <button type="button" data-metric="fng">恐贪</button>
               <button type="button" data-metric="vix">恐慌指数</button>
-              <button type="button" data-metric="tlsr">大户比</button>
+              <button type="button" data-metric="tlsr">多空比</button>
             </div>
           </div>
         </figcaption>
@@ -1464,6 +1464,11 @@ body.show-tables .data-table { display: block; }
       return bnFirst('futures', 'futures', 'https://fapi.binance.com', `/futures/data/topLongShortPositionRatio?symbol=${sym}&period=${period}&limit=${limit}`, 120000)
         .then(({ d, est }) => withEst(d.map(r => ({ t: r.timestamp, ratio: num(r.longShortRatio) })), est));
     },
+    /* 全市场（散户为主）多空账户比：做多账户数 ÷ 做空账户数 */
+    globalLongShort(sym, period, limit) {
+      return bnFirst('futures', 'futures', 'https://fapi.binance.com', `/futures/data/globalLongShortAccountRatio?symbol=${sym}&period=${period}&limit=${limit}`, 120000)
+        .then(({ d, est }) => withEst(d.map(r => ({ t: r.timestamp, ratio: num(r.longShortRatio) })), est));
+    },
     coinbase(product) {
       return j('coinbase', ep('coinbase', 'https://api.exchange.coinbase.com', `/products/${product}/ticker`), 15000).then(d => ({ price: num(d.price) }));
     },
@@ -1770,14 +1775,18 @@ body.show-tables .data-table { display: block; }
   }
 
   /* 历次底部杠杆对照：杠杆率 = 币安 BTC 永续持仓 ÷ 比特币流通量；洗盘幅度 = 持仓距一年高点回撤 */
+  /* gl＝散户多空账户比、tp＝大户持仓多空比：取自币安 data.binance.vision 当日 5 分钟数据的日均值（null＝存档缺失） */
   const BOTTOM_REFS = [
-    { d: '2022-06-18', name: '22.06 3AC 低点',  px: 19014, cls: 'is-fake', note: '假底：没洗杠杆，之后又跌 17%' },
-    { d: '2022-10-27', name: '22.10 FTX 暴雷前', px: 20280, cls: '',        note: '杠杆堆到史上最重' },
-    { d: '2022-11-21', name: '22.11 FTX 真底',   px: 15778, cls: 'is-true', note: '真底：一次洗掉 27%' },
-    { d: '2022-12-30', name: '22.12 底部震荡',   px: 16594, cls: 'is-true', note: '底部区间，洗到 36%' },
-    { d: '2024-08-05', name: '24.08 日元平仓',   px: 54344, cls: 'is-true', note: '阶段底' },
-    { d: '2025-04-08', name: '25.04 关税底',     px: 76351, cls: 'is-true', note: '阶段底' }
+    { d: '2022-06-18', name: '22.06 3AC 低点',  px: 19014, gl: 2.10, tp: 1.10, cls: 'is-fake', note: '假底：没洗杠杆，之后又跌 17%' },
+    { d: '2022-10-27', name: '22.10 FTX 暴雷前', px: 20280, gl: 0.82, tp: null, cls: '',        note: '杠杆堆到史上最重' },
+    { d: '2022-11-21', name: '22.11 FTX 真底',   px: 15778, gl: 2.53, tp: null, cls: 'is-true', note: '真底：一次洗掉 27%' },
+    { d: '2022-12-30', name: '22.12 底部震荡',   px: 16594, gl: 2.26, tp: 1.07, cls: 'is-true', note: '底部区间，洗到 36%' },
+    { d: '2024-08-05', name: '24.08 日元平仓',   px: 54344, gl: 2.28, tp: 1.92, cls: 'is-true', note: '阶段底' },
+    { d: '2025-04-08', name: '25.04 关税底',     px: 76351, gl: 1.67, tp: 1.78, cls: 'is-true', note: '阶段底' }
   ];
+  const BOTTOM_GL_LO = 1.67, BOTTOM_GL_HI = 2.53;
+  const avg24h = arr => { if (!arr || !arr.length) return null; const from = Date.now() - 24 * 3600000; const v = arr.filter(x => x.t >= from).map(x => x.ratio); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : arr[arr.length - 1].ratio; };
+  const lsTxt = v => v == null ? '—' : v.toFixed(2);
   function renderBottomCmp() {
     if (!fld('btc.bottomCmp') || !S.bcarCache || !S.bcarCache.length) return;
     const byT = new Map(S.bcarCache.map(p => [p.t, p]));
@@ -1785,22 +1794,32 @@ body.show-tables .data-table { display: block; }
     const rows = [];
     for (const r of BOTTOM_REFS) {
       const p = byT.get(Date.parse(r.d + 'T00:00:00Z')); if (!p) continue;
-      rows.push(`<tr class="${r.cls}"><td>${r.name}</td><td>${F.usd(r.px, 0)}</td><td>${wan(p.coins)}</td><td>${(p.coins / supplyAt(p.t) * 100).toFixed(2)}%</td><td>${dTxt(p.drop)}</td><td>${r.note}</td></tr>`);
+      rows.push(`<tr class="${r.cls}"><td>${r.name}</td><td>${F.usd(r.px, 0)}</td><td>${wan(p.coins)}</td><td>${(p.coins / supplyAt(p.t) * 100).toFixed(2)}%</td><td>${dTxt(p.drop)}</td><td>${lsTxt(r.gl)}</td><td>${lsTxt(r.tp)}</td><td>${r.note}</td></tr>`);
     }
     const b = liveBcarDrop();
     const px = S.btc ? S.btc.last : (S.btcDaily && S.btcDaily.length ? S.btcDaily[S.btcDaily.length - 1].c : null);
+    const glNow = avg24h(S.glsr), tpNow = avg24h(S.tlsr);
     if (b) {
       const washed = -b.vsPeak;
       const st = b.newHigh ? '不降反升，创一年新高' : washed >= 27 ? '已达真底洗盘幅度' : '还没洗够';
-      rows.push(`<tr class="is-now"><td>现在${b.live ? '（实时）' : ''}</td><td>${px ? F.usd(px, 0) : '—'}</td><td>${wan(b.coins)}</td><td>${(b.coins / supplyAt(Date.now()) * 100).toFixed(2)}%</td><td>${dTxt(washed)}</td><td>${st}${b.est ? '（估算）' : ''}</td></tr>`);
+      const lsEst = (S.glsrEst || S.tlsrEst) ? '（多空比估算）' : '';
+      rows.push(`<tr class="is-now"><td>现在${b.live ? '（实时）' : ''}</td><td>${px ? F.usd(px, 0) : '—'}</td><td>${wan(b.coins)}</td><td>${(b.coins / supplyAt(Date.now()) * 100).toFixed(2)}%</td><td>${dTxt(washed)}</td><td>${lsTxt(glNow)}</td><td>${lsTxt(tpNow)}</td><td>${st}${b.est ? '（估算）' : ''}${lsEst}</td></tr>`);
     }
-    setHtml('btc.bottomCmp', `<table class="cmp-table"><thead><tr><th>时点</th><th>价格</th><th>持仓（枚）</th><th>杠杆率</th><th>距一年高点</th><th>说明</th></tr></thead><tbody>${rows.join('')}</tbody></table>`);
+    setHtml('btc.bottomCmp', `<table class="cmp-table"><thead><tr><th>时点</th><th>价格</th><th>持仓（枚）</th><th>杠杆率</th><th>距一年高点</th><th>散户多空比</th><th>大户多空比</th><th>说明</th></tr></thead><tbody>${rows.join('')}</tbody></table>`);
     if (b) {
       const lo = b.peak * (1 - 0.36), hi = b.peak * (1 - 0.27);
       const like = b.drop >= 27 ? '已经达到历次真底的洗盘幅度'
         : (b.newHigh || b.drop < 10) ? '更像 <b>22.06 假底</b>（价格暴跌但杠杆没洗），不像 22.11 真底'
         : '洗了一部分，但还没到历次真底的幅度';
-      setHtml('btc.bottomNote', `现在${like}。按历次真底先洗 27–36% 计算，持仓要降到约 <b>${wan(lo)}–${wan(hi)} 枚</b>才算洗干净。` +
+      let lsNote = '';
+      if (glNow != null) {
+        lsNote = glNow > BOTTOM_GL_HI
+          ? `散户多空比近 24 小时均值 <b>${glNow.toFixed(2)}</b>，高于历次底部的 ${BOTTOM_GL_LO}–${BOTTOM_GL_HI}，散户还在拥挤抄底做多，说明还没到投降式出清。`
+          : glNow >= BOTTOM_GL_LO
+            ? `散户多空比近 24 小时均值 <b>${glNow.toFixed(2)}</b>，已回到历次底部区间 ${BOTTOM_GL_LO}–${BOTTOM_GL_HI}。`
+            : `散户多空比近 24 小时均值 <b>${glNow.toFixed(2)}</b>，低于历次底部区间，散户偏空，容易出现逼空反弹。`;
+      }
+      setHtml('btc.bottomNote', `现在${like}。按历次真底先洗 27–36% 计算，持仓要降到约 <b>${wan(lo)}–${wan(hi)} 枚</b>才算洗干净。${lsNote}` +
         `杠杆率只作参考：市场规模和交易所份额逐年变化，不同年份的杠杆率高低不能直接比（回测里单看杠杆率与随机买入无异）。`);
     }
   }
@@ -1908,6 +1927,7 @@ body.show-tables .data-table { display: block; }
     if (S.stableUsde != null) bits.push(`<span>USDe 套利盘 <b>$${F.big(S.stableUsde)}</b></span>`);
     if (S.basis) bits.push(`<span>季合(${S.basis.symbol.slice(-6)})基差 <b>${F.pct(S.basis.ann, 1)}</b>${S.basis.est ? '（估算）' : ''}</span>`);
     if (S.okxCoins) bits.push(`<span>OKX 永续校验 <b>${F.num(S.okxCoins, 0)} 枚</b></span>`);
+    if (S.glsr && S.glsr.length) bits.push(`<span>散户多空比 <b>${F.num(S.glsr[S.glsr.length - 1].ratio, 2)}</b>${S.glsrEst ? '（估算）' : ''}</span>`);
     if (S.tlsr && S.tlsr.length) bits.push(`<span>大户多空比 <b>${F.num(S.tlsr[S.tlsr.length - 1].ratio, 2)}</b>${S.tlsrEst ? '（估算）' : ''}</span>`);
     if (S.vix) bits.push(`<span>恐慌指数 <b>${F.num(S.vix.last, 2)}</b>${isFinite(S.vix.yrHi) ? ` (52周高 ${F.num(S.vix.yrHi, 1)})` : ''}</span>`);
     if (bits.length) setHtml('btc.meta', bits.join(''));
@@ -2456,10 +2476,14 @@ body.show-tables .data-table { display: block; }
       const hiBand = Math.max(40, ...pts.map(p => p[1]) ) * 1.05;
       Chart.line(box, { series: [{ name: '恐慌指数', color: cssVar('--div-neg'), points: pts }], band: { from: 30, to: hiBand }, baseline: 20, yFormat: v => v.toFixed(0), tipFormat: v => v.toFixed(2), xFormat: F.day, tipTitle: fmtYmd });
     } else {
-      set('sent.title', '大户持仓多空比（Binance 前 20%）');
-      set('sent.sub', (days > 30 ? '大于 1＝大户偏多（币安统计仅保留近 30 天，90 天视角下已截断）' : '大于 1＝大户持仓偏多（Binance 前 20%）') + (S.tlsrEst ? '（当前连不上币安，为估算值）' : ''));
-      if (!S.tlsr || S.tlsr.length < 2) { Chart.empty(box, '大户多空比暂不可用'); return; }
-      Chart.line(box, { series: [{ name: '大户多空比', color: cssVar('--seq-1'), points: S.tlsr.map(d => [d.t, d.ratio]) }], baseline: 1, yFormat: v => F.num(v, 2), xFormat: days <= 7 ? F.dayHour : F.day, tipTitle: F.dayHour });
+      set('sent.title', '多空比：散户账户 vs 大户持仓（Binance）');
+      set('sent.sub', '灰带＝历次底部散户多空比区间 1.7–2.5；散户越高越拥挤做多，周期顶时曾低至 0.6' +
+        (days > 30 ? '（币安仅保留近 30 天）' : '') + ((S.tlsrEst || S.glsrEst) ? '（当前连不上币安，为估算值）' : ''));
+      const series = [];
+      if (S.glsr && S.glsr.length > 1) series.push({ name: '散户多空账户比', color: cssVar('--series-ma1'), points: S.glsr.map(d => [d.t, d.ratio]) });
+      if (S.tlsr && S.tlsr.length > 1) series.push({ name: '大户持仓多空比', color: cssVar('--series-btc'), points: S.tlsr.map(d => [d.t, d.ratio]) });
+      if (!series.length) { Chart.empty(box, '多空比暂不可用'); return; }
+      Chart.line(box, { series, band: { from: 1.67, to: 2.53 }, baseline: 1, yFormat: v => F.num(v, 2), tipFormat: v => F.num(v, 2), xFormat: days <= 7 ? F.dayHour : F.day, tipTitle: F.dayHour });
     }
   }
 
@@ -2730,7 +2754,7 @@ body.show-tables .data-table { display: block; }
 
   async function loadShortTerm(onlyDeriv) {
     const days = S.days, p = days <= 7 ? '1h' : '4h', lim = days <= 7 ? 168 : 180;
-    const tasks = [guard('tl', () => API.topTraderPosition('BTCUSDT', p, lim))];
+    const tasks = [guard('tl', () => API.topTraderPosition('BTCUSDT', p, lim)), guard('gl', () => API.globalLongShort('BTCUSDT', p, lim))];
     if (!onlyDeriv) {
       tasks.push(
         guard('fng', () => API.fng(91)),
@@ -2739,8 +2763,9 @@ body.show-tables .data-table { display: block; }
         guard('uc',  () => API.cgChart('usd-coin', 90))
       );
     }
-    const [tlsr, fng, fh, ut, uc] = await Promise.all(tasks);
+    const [tlsr, glsr, fng, fh, ut, uc] = await Promise.all(tasks);
     if (tlsr && tlsr.length) { S.tlsr = tlsr; S.tlsrEst = !!tlsr.est; }
+    if (glsr && glsr.length) { S.glsr = glsr; S.glsrEst = !!glsr.est; }
     if (fng && fng.length) S.fng = fng;
     if (fh && fh.length) { S.fundingHist = fh; S.fundingHistEst = !!fh.est; }
     if (ut && uc && ut.length) {
