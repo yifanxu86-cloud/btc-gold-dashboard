@@ -175,6 +175,12 @@ p, figure, figcaption, ul { margin: 0; }
 .tk .d[data-dir="up"]   { color: var(--up); }
 .tk .d[data-dir="down"] { color: var(--down); }
 .tk .d[data-dir="flat"] { color: var(--text-muted); }
+/* 顶部「杠杆洗盘」标签：现在持仓 → 洗干净目标区间 */
+.tk-lev { padding: 2px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); cursor: help; }
+.tk .d[data-lev="no"]  { color: var(--bad); }
+.tk .d[data-lev="mid"] { color: var(--warn); }
+.tk .d[data-lev="ok"]  { color: var(--good); }
+.tk .d[data-lev="wait"] { color: var(--text-muted); }
 
 .top-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .btn {
@@ -550,6 +556,7 @@ body.show-tables .data-table { display: block; }
       <span class="tk"><span class="k">黄金</span><span class="v" data-f="tk.gold">—</span><span class="d" data-f="tk.goldD"></span></span>
       <span class="tk"><span class="k">美元指数</span><span class="v" data-f="tk.dxy">—</span><span class="d" data-f="tk.dxyD"></span></span>
       <span class="tk" title="美股恐慌指数（CBOE）：≥30 极端恐慌常现跨市场流动性底，20–30 警戒，<20 平稳"><span class="k">恐慌指数</span><span class="v" data-f="tk.vix">—</span><span class="d" data-f="tk.vixD"></span></span>
+      <span class="tk tk-lev" title="币安 BTC 永续合约持仓：现在 → 洗干净的目标区间。历次真底都先把持仓从近一年高点洗掉 27–36%（目标＝高点×64%～73%）。红＝还没洗够，黄＝洗了 20–27%，绿＝达到真底幅度"><span class="k">杠杆洗盘</span><span class="v" data-f="tk.lev">—</span><span class="d" data-f="tk.levD" data-lev="wait"></span></span>
     </div>
   </div>
   <div class="top-right">
@@ -1798,6 +1805,13 @@ body.show-tables .data-table { display: block; }
       rows.push(`<tr class="${r.cls}"><td>${r.name}</td><td>${F.usd(r.px, 0)}</td><td>${wan(p.coins)}</td><td>${(p.coins / supplyAt(p.t) * 100).toFixed(2)}%</td><td>${dTxt(p.drop)}</td><td>${lsTxt(r.gl)}</td><td>${lsTxt(r.tp)}</td><td>${r.note}</td></tr>`);
     }
     const b = liveBcarDrop();
+    if (b) {   // 顶部「杠杆洗盘」标签
+      const lo = (b.peak * 0.64 / 1e4).toFixed(1), hi = (b.peak * 0.73 / 1e4).toFixed(1);
+      set('tk.lev', `${wan(b.coins)} → ${lo}–${hi}万`);
+      const washed = -b.vsPeak, levD = fld('tk.levD');
+      set('tk.levD', (washed < 0 ? `反增 ${(-washed).toFixed(1)}%` : `已洗 ${washed.toFixed(1)}%`) + ' / 需 27%' + (b.est ? ' · 估算' : ''));
+      if (levD) levD.setAttribute('data-lev', washed >= 27 ? 'ok' : washed >= 20 ? 'mid' : 'no');
+    }
     const px = S.btc ? S.btc.last : (S.btcDaily && S.btcDaily.length ? S.btcDaily[S.btcDaily.length - 1].c : null);
     /* 表格「现在」用实时 5 分钟值；结论里的对比用近 24 小时均值（与历次底部的日均口径一致） */
     const glNow = S.glsrNow ? S.glsrNow.ratio : avg24h(S.glsr), tpNow = S.tlsrNow ? S.tlsrNow.ratio : avg24h(S.tlsr);
