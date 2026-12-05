@@ -1761,7 +1761,8 @@ body.show-tables .data-table { display: block; }
     if (!last) return null;
     const live = !!(S.oiCoins && S.oiCoins > 0);
     const coins = live ? S.oiCoins : last.coins;
-    const prevPeak = last.peak;                    // 近一年日快照最高（不含实时）
+    /* 洗盘起点＝近一年最高持仓：日快照（每天 UTC 0 点）＋最近约 20 天的小时数据，避免漏掉盘中峰值（如 12/5 凌晨 12.42 万） */
+    const prevPeak = Math.max(last.peak, (S.oiHourPeak && S.oiHourPeak.v) || 0);
     const vsPeak = (coins / prevPeak - 1) * 100;   // 正数 = 比一年高点还多（还在加杠杆），负数 = 已回撤
     return { drop: Math.max(0, -vsPeak), vsPeak, newHigh: vsPeak > 0, coins, peak: Math.max(prevPeak, coins), prevPeak, live, est: live && !!S.oiEst };
   }
@@ -1790,7 +1791,7 @@ body.show-tables .data-table { display: block; }
   function renderBottomCmp() {
     if (!fld('btc.bottomCmp') || !S.bcarCache || !S.bcarCache.length) return;
     const byT = new Map(S.bcarCache.map(p => [p.t, p]));
-    const dTxt = v => Math.abs(v) < 0.05 ? '0%' : (v > 0 ? '−' : '+') + Math.abs(v).toFixed(1) + '%';   // v>0 = 已洗
+    const dTxt = v => Math.abs(v) < 0.05 ? '0%' : v > 0 ? v.toFixed(1) + '%' : '反增 ' + Math.abs(v).toFixed(1) + '%';   // v>0 = 已洗掉
     const rows = [];
     for (const r of BOTTOM_REFS) {
       const p = byT.get(Date.parse(r.d + 'T00:00:00Z')); if (!p) continue;
@@ -1807,7 +1808,7 @@ body.show-tables .data-table { display: block; }
       const lsEst = ((S.glsrNow ? S.glsrNow.est : S.glsrEst) || (S.tlsrNow ? S.tlsrNow.est : S.tlsrEst)) ? '（多空比估算）' : '';
       rows.push(`<tr class="is-now"><td>现在${b.live ? '（实时）' : ''}</td><td>${px ? F.usd(px, 0) : '—'}</td><td>${wan(b.coins)}</td><td>${(b.coins / supplyAt(Date.now()) * 100).toFixed(2)}%</td><td>${dTxt(washed)}</td><td>${lsTxt(glNow)}</td><td>${lsTxt(tpNow)}</td><td>${st}${b.est ? '（估算）' : ''}${lsEst}</td></tr>`);
     }
-    setHtml('btc.bottomCmp', `<table class="cmp-table"><thead><tr><th>时点</th><th>价格</th><th>持仓（枚）</th><th>杠杆率</th><th>距一年高点</th><th>散户多空比</th><th>大户多空比</th><th>说明</th></tr></thead><tbody>${rows.join('')}</tbody></table>`);
+    setHtml('btc.bottomCmp', `<table class="cmp-table"><thead><tr><th>时点</th><th>价格</th><th>持仓（枚）</th><th>杠杆率</th><th>已洗掉</th><th>散户多空比</th><th>大户多空比</th><th>说明</th></tr></thead><tbody>${rows.join('')}</tbody></table>`);
     if (b) {
       const lo = b.peak * (1 - 0.36), hi = b.peak * (1 - 0.27);
       const like = b.drop >= 27 ? '已经达到历次真底的洗盘幅度'
@@ -2789,16 +2790,19 @@ body.show-tables .data-table { display: block; }
   }
 
   async function refreshFast() {
-    const [oi, pi, cb, okx, tp5, gl5] = await Promise.all([
+    const [oi, pi, cb, okx, tp5, gl5, oiH] = await Promise.all([
       guard('oi', () => API.openInterest('BTCUSDT')),
       guard('pi', () => API.premiumIndex('BTCUSDT')),
       guard('cb', () => API.coinbase('BTC-USD')),
       guard('okx', () => API.okxOi()),
       /* 多空比实时值：币安每 5 分钟更新一档（图表仍用 1h/4h 档） */
       guard('tp5', () => API.topTraderPosition('BTCUSDT', '5m', 12)),
-      guard('gl5', () => API.globalLongShort('BTCUSDT', '5m', 12))
+      guard('gl5', () => API.globalLongShort('BTCUSDT', '5m', 12)),
+      /* 近 20 天小时级持仓（2 分钟缓存），用来补上日快照漏掉的盘中峰值 */
+      guard('oiH', () => API.openInterestHist('BTCUSDT', '1h', 500))
     ]);
     if (tp5 && tp5.length) S.tlsrNow = { ...tp5[tp5.length - 1], est: !!tp5.est };
+    if (oiH && oiH.length) { const m = oiH.reduce((a, b) => b.coins > a.coins ? b : a); S.oiHourPeak = { v: m.coins, t: m.t }; }
     if (gl5 && gl5.length) S.glsrNow = { ...gl5[gl5.length - 1], est: !!gl5.est };
     if (oi) { S.oiCoins = oi.coins; S.oiEst = !!oi.est; }
     if (pi) { S.fundingRate = pi.fundingRate; S.fundingEst = !!pi.est; }
