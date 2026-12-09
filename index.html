@@ -738,7 +738,7 @@ body.show-tables .data-table { display: block; }
     </div>
 
     <figure class="card cmp-card">
-      <figcaption><h3>历次底部对照：估值 + 杠杆（币安 BTC 永续）</h3><p>真底都先把合约持仓从高点洗掉 27–36%，MVRV 多在 0.75–0.88；「现在」一行实时更新</p></figcaption>
+      <figcaption><h3>历次底部对照：估值 + 杠杆（币安 BTC 永续）</h3><p>熊市真底：合约持仓洗掉 27–36%、MVRV 约 0.78–0.84（2018 年深到 0.69）；牛市回调底 MVRV 约 1.7。「现在」一行实时更新</p></figcaption>
       <div class="cmp-scroll" data-f="btc.bottomCmp">正在读取合约持仓…</div>
       <p class="cmp-note" data-f="btc.bottomNote"></p>
     </figure>
@@ -1977,9 +1977,10 @@ body.show-tables .data-table { display: block; }
     const mv = mvrvLive(px);
     if (px && v && v.ma200d) mayer = px / v.ma200d;
     if (px && mv) {
-      /* MVRV < 1：现价低于全网持币成本，历次熊底都在 0.56–0.88 */
-      const s = mv.v < 1 ? 'ok' : (mv.v < 1.2 || (mayer != null && mayer <= 0.85)) ? 'mid' : 'no';
-      r1 = { t: '价格够便宜', s, v: `MVRV ${mv.v.toFixed(2)} · 持币成本 ${F.usd(mv.rp, 0)}` };
+      /* 两把尺子任一说「很便宜」即绿灯：MVRV < 1（低于全网持币成本，历次熊底 0.56–0.88），或 Mayer ≤ 0.8（远低于 200 日线，历次投降底 0.5–0.8） */
+      const cheapM = mayer != null && mayer <= 0.8;
+      const s = (mv.v < 1 || cheapM) ? 'ok' : (mv.v < 1.2 || (mayer != null && mayer <= 1)) ? 'mid' : 'no';
+      r1 = { t: '价格够便宜', s, v: `MVRV ${mv.v.toFixed(2)} (成本 ${F.usdShort(mv.rp)})${mayer != null ? ` · Mayer ${mayer.toFixed(2)}` : ''}` };
     } else if (mayer != null) {
       const near200w = v.ma200w && px <= v.ma200w * 1.05;
       const s = (mayer <= 0.85 || near200w) ? 'ok' : mayer <= 1.05 ? 'mid' : 'no';
@@ -2295,12 +2296,12 @@ body.show-tables .data-table { display: block; }
       items: [
         {
           id: 'wait', step: '观望区', badge: '观望', verdict: '尚未见底 · 继续等待', tone: 'neut',
-          cond: '5 项条件达标 < 3 项，且价格仍高于全网持币成本（MVRV ≥ 1）。',
+          cond: '5 项条件达标 < 3 项，且价格不算便宜（MVRV ≥ 1 且 Mayer > 0.8）。',
           act: '估值与杠杆均未到位，耐心观望，不急于抄底。'
         },
         {
           id: 'left', step: '建仓区', badge: '左侧低估', verdict: '已入低估区 · 等杠杆出清', tone: 'warn',
-          cond: '价格已跌破全网持币成本（MVRV < 1）或达标 ≥ 3 项，但合约杠杆尚未出清（持仓较 1 年高点回撤 < 20%）。',
+          cond: '价格已够便宜（MVRV < 1 或 Mayer ≤ 0.8）或达标 ≥ 3 项，但合约杠杆尚未出清（持仓较 1 年高点回撤 < 20%）。',
           act: '价格与情绪已便宜，但车还重、谨防插针扫杠杆；只适合小仓定投现货，重仓等持仓回撤扩大或站稳 20 日线。'
         },
         {
@@ -2315,7 +2316,7 @@ body.show-tables .data-table { display: block; }
         }
       ],
       thresholds: [
-        '价格够便宜：MVRV < 1，即现价低于全网持币成本（绿）；MVRV < 1.2 或 Mayer ≤ 0.85（黄）。历次熊底 MVRV 在 0.56–0.88',
+        '价格够便宜：MVRV < 1（现价低于全网持币成本）或 Mayer ≤ 0.8（绿）；MVRV < 1.2 或 Mayer ≤ 1（黄）。历次熊底 MVRV 0.56–0.88、Mayer 0.5–0.8',
         '杠杆清干净：持仓较 1 年高点回撤 ≥ 27%（绿，历次真底 27–36%）；20–27%（黄）；< 20%（红）',
         '情绪够恐慌：恐贪指数 ≤ 25（绿）；26–40（黄）；> 40（红）',
         '费率冷/矿工投降：年化费率 ≤ 5% 或 30D<60D 算力（绿）；≤ 11%（黄）',
@@ -2418,10 +2419,10 @@ body.show-tables .data-table { display: block; }
     if (tab === 'btc') {
       const v = S.btcVal;
       const lev = (sc.vsPeak != null && sc.vsPeak > 0) ? `反增 ${sc.vsPeak.toFixed(1)}%` : (sc.drop != null ? `现 ${sc.drop.toFixed(1)}%` : '读取中');
-      if (z === 0) return { join: '且', items: [{ c: `跌破全网持币成本${sc.rp ? ' ' + F.usd(sc.rp, 0) : ''}（MVRV < 1）`, n: `现 ${sc.mvrv != null ? sc.mvrv.toFixed(2) : '—'}` }] };
+      if (z === 0) return { join: '或', items: [{ c: `跌破全网持币成本${sc.rp ? ' ' + F.usd(sc.rp, 0) : ''}（MVRV < 1）`, n: `现 ${sc.mvrv != null ? sc.mvrv.toFixed(2) : '—'}` }, { c: 'Mayer ≤ 0.8', n: `现 ${sc.mayer != null ? sc.mayer.toFixed(2) : '—'}` }] };
       if (z === 1) {
         const it = [{ c: '合约杠杆洗掉 ≥20%', n: lev }];
-        if (st(0) !== 'ok') it.push({ c: 'MVRV < 1', n: sc.mvrv != null ? `现 ${sc.mvrv.toFixed(2)}` : '' });
+        if (st(0) !== 'ok') it.push({ c: 'MVRV < 1 或 Mayer ≤ 0.8', n: sc.mvrv != null ? `现 ${sc.mvrv.toFixed(2)} / ${sc.mayer != null ? sc.mayer.toFixed(2) : '—'}` : '' });
         return { join: '且', items: it };
       }
       return { join: '且', items: [{ c: '绿灯 ≥4/5', n: `现 ${sc.okN}/5` }, { c: '杠杆洗掉 ≥27% 最快', n: lev }] };
@@ -2492,7 +2493,7 @@ body.show-tables .data-table { display: block; }
       }
       if (sc.id === 'wait') {
         return `当前位置：<b>${ZONE_NAMES[zoneIdx('btc', sc)] || ''}区 · 第 ${idx}/4 档「${sc.badge}」</b>——仅 <b>${sc.okN}/5</b> 项绿灯${sc.mvrv != null ? `（MVRV ${sc.mvrv.toFixed(2)}）` : ''}。<br>` +
-          `<b>→ 下一档触发：</b>价格跌破全网持币成本（MVRV < 1）或绿灯达 ≥3 项，将根据杠杆出清度进入「左侧低估」或「筑底中」。`;
+          `<b>→ 下一档触发：</b>价格够便宜（MVRV < 1 或 Mayer ≤ 0.8）或绿灯达 ≥3 项，将根据杠杆出清度进入「左侧低估」或「筑底中」。`;
       }
       if (sc.id === 'base') {
         return `当前位置：<b>${ZONE_NAMES[zoneIdx('btc', sc)] || ''}区 · 第 ${idx}/4 档「${sc.badge}」</b>——已有 <b>${sc.okN}/5</b> 项绿灯、杠杆已至少部分出清（回撤 ${dropTxt}）。<br>` +
