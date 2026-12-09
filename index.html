@@ -2167,7 +2167,8 @@ body.show-tables .data-table { display: block; }
       action = `<b>建议：</b>金价已跌深，CFTC 基金车也不再偏重，可以加第二批；重仓等「空头停止加码」转绿${r4.s === 'no' ? `，并站回 20 日线（${gv ? F.usd(gv.ma20, 0) : '—'}）或美元走弱` : ''}。`;
     } else if (r1.s === 'ok' && (r2.s === 'no' || r3.s === 'no')) {
       scId = 'deep'; tone = 'warn'; badge = '深调待清'; verdict = '价格已跌深 · 等投机盘出清';
-      action = `<b>建议：</b>金价回撤已够深，可先上<b>首批小仓</b>；但 CFTC 基金车仍偏重${cm && cm.quad && cm.quad.text === '空头在加码' ? '且上周空头仍在加码' : ''}，补仓等投机盘继续撤退、站回 20 日线（${gv ? F.usd(gv.ma20, 0) : '—'}）。`;
+      const below20 = gv && gv.last.c < gv.ma20;
+      action = `<b>建议：</b>金价回撤已够深，可先上<b>首批小仓</b>；但 CFTC 基金车仍偏重${cm && cm.quad && cm.quad.text === '空头在加码' ? '且上周空头仍在加码' : ''}，补仓等投机盘继续撤退${below20 ? `、站回 20 日线（${F.usd(gv.ma20, 0)}）` : ''}。`;
     } else if (okN >= 2) {
       scId = 'watch'; tone = 'warn'; badge = '观察区'; verdict = '部分信号到位 · 等右侧企稳';
       action = '<b>建议：</b>持续跟踪每周六凌晨 CFTC 净仓位变化及金价能否站稳 20 日线。';
@@ -2488,7 +2489,7 @@ body.show-tables .data-table { display: block; }
       const sc = S.sc[tab], z = zoneIdx(tab, sc);
       const row = document.querySelector(`.zone-row[data-tab="${tab}"]`);
       const q = pxOf[tab]();
-      if (q) set(`zm.${tab}.px`, `${F.usd(q.p, q.dec)}${isFinite(q.d) ? ` · 24h ${F.pct(q.d, 1)}` : ''}`);
+      if (q) set(`zm.${tab}.px`, `${F.usd(q.p, q.dec)}${isFinite(q.d) ? ` · ${tab === 'qqqm' ? '今日' : '24h'} ${F.pct(q.d, 1)}` : ''}`);
       if (!row || z < 0) return;
       maxZ = Math.max(maxZ, z);
       if (row.dataset.z !== String(z)) {
