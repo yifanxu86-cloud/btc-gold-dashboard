@@ -684,8 +684,8 @@ body.show-tables .data-table { display: block; }
     <figure class="card">
       <figcaption class="cap-row">
         <div>
-          <h3>比特币价格 vs 200 日 &amp; 200 周均线</h3>
-          <p>看「便宜不便宜」：200 周均线是历次熊市大底铁锚，跌破 200 日线进入左侧关注区</p>
+          <h3>比特币价格 vs 全网持币成本 &amp; 200 周线</h3>
+          <p>价格跌破「全网持币成本」（MVRV &lt; 1）即进入熊底区；历次熊底跌到成本的 0.69–0.88 倍，两条虚线是 FTX（0.75×）和 2018（0.69×）的深度</p>
         </div>
         <div class="cap-controls">
           <div class="seg" id="btcValScale"><button type="button" data-scale="log" class="is-on">对数</button><button type="button" data-scale="lin">线性</button></div>
@@ -738,7 +738,7 @@ body.show-tables .data-table { display: block; }
     </div>
 
     <figure class="card cmp-card">
-      <figcaption><h3>历次底部杠杆对照（币安 BTC 永续）</h3><p>真底都先把合约持仓从高点洗掉 27–36%，「现在」一行实时更新</p></figcaption>
+      <figcaption><h3>历次底部对照：估值 + 杠杆（币安 BTC 永续）</h3><p>真底都先把合约持仓从高点洗掉 27–36%，MVRV 多在 0.75–0.88；「现在」一行实时更新</p></figcaption>
       <div class="cmp-scroll" data-f="btc.bottomCmp">正在读取合约持仓…</div>
       <p class="cmp-note" data-f="btc.bottomNote"></p>
     </figure>
@@ -1390,6 +1390,7 @@ body.show-tables .data-table { display: block; }
   reg('okx',      'OKX 永续校验');
   reg('deribit',  'Deribit 波动率');
   reg('fng',      '恐惧贪婪');
+  reg('cm',       'Coin Metrics 持币成本');
   reg('coingecko','CoinGecko 稳定币');
   reg('mempool',  'mempool 算力/区块');
   reg('cftc',     'CFTC 黄金持仓');
@@ -1537,6 +1538,16 @@ body.show-tables .data-table { display: block; }
       const end = Date.now(), start = end - 14 * 86400000;
       return j('deribit', ep('deribit', 'https://www.deribit.com', `/api/v2/public/get_volatility_index_data?currency=BTC&resolution=1D&start_timestamp=${start}&end_timestamp=${end}`), 600000)
         .then(d => { const a = d && d.result && d.result.data; return a && a.length ? { dvol: num(a[a.length - 1][4]) } : null; });
+    },
+    /* 全网持币成本（已实现价格）= 价格 ÷ MVRV；Coin Metrics 社区版免费接口，日频，更新到前一天 */
+    mvrv() {
+      const qs = 'assets=btc&metrics=CapMVRVCur,PriceUSD&frequency=1d&page_size=10000&format=csv&start_time=2017-08-01';
+      return text('cm', `https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?${qs}`, 3600000).then(t => {
+        const lines = t.trim().split('\n'), head = lines.shift().split(',');
+        const iT = head.indexOf('time'), iM = head.indexOf('CapMVRVCur'), iP = head.indexOf('PriceUSD');
+        return lines.map(l => { const c = l.split(','), m = +c[iM], px = +c[iP]; return { t: Date.parse(c[iT]), mvrv: m, px, rp: px / m }; })
+          .filter(r => isFinite(r.t) && r.mvrv > 0 && r.px > 0);
+      });
     },
     fng(limit) {
       return j('fng', ep('fng', 'https://api.alternative.me', `/fng/?limit=${limit}`), 180000).then(d =>
@@ -1756,7 +1767,7 @@ body.show-tables .data-table { display: block; }
     qqqmBars: null, qqqmVal: null, vxnBars: null, tipsBars: null, hygBars: null, qqqeBars: null,
     oiCoins: null, okxCoins: null,
     fundingRate: null, fundingHist: null, basis: null, dvol: null,
-    fng: null, tlsr: null, hr: null,
+    fng: null, tlsr: null, hr: null, mvrv: null,
     stableTrad: null, stableUsde: null, stableHist: null, stableDeltaTxt: null,
     chain: null,
     oiLong: null, oiLongGap: 0, cycleLow: null, bcarCache: null,
@@ -1909,7 +1920,8 @@ body.show-tables .data-table { display: block; }
     const rows = [];
     for (const r of BOTTOM_REFS) {
       const p = byT.get(Date.parse(r.d + 'T00:00:00Z')); if (!p) continue;
-      rows.push(`<tr class="${r.cls}"><td>${r.name}</td><td>${F.usd(r.px, 0)}</td><td>${wan(p.coins)}</td><td>${(p.coins / supplyAt(p.t) * 100).toFixed(2)}%</td><td>${dTxt(p.drop)}</td><td>${lsTxt(r.gl)}</td><td>${lsTxt(r.tp)}</td><td>${r.note}</td></tr>`);
+      const mvr = mvrvAt(Date.parse(r.d + 'T00:00:00Z'));
+      rows.push(`<tr class="${r.cls}"><td>${r.name}</td><td>${F.usd(r.px, 0)}</td><td>${mvr != null ? mvr.toFixed(2) : '—'}</td><td>${wan(p.coins)}</td><td>${(p.coins / supplyAt(p.t) * 100).toFixed(2)}%</td><td>${dTxt(p.drop)}</td><td>${lsTxt(r.gl)}</td><td>${lsTxt(r.tp)}</td><td>${r.note}</td></tr>`);
     }
     const b = liveBcarDrop();
     const px = S.btc ? S.btc.last : (S.btcDaily && S.btcDaily.length ? S.btcDaily[S.btcDaily.length - 1].c : null);
@@ -1922,9 +1934,10 @@ body.show-tables .data-table { display: block; }
       const lsEst = ((S.glsrNow ? S.glsrNow.est : S.glsrEst) || (S.tlsrNow ? S.tlsrNow.est : S.tlsrEst)) ? '（多空比估算）' : '';
       const lsT = S.glsrNow ? S.glsrNow.t : null;
       const nowLab = lsT ? `现在（${String(new Date(lsT).getHours()).padStart(2, '0')}:${String(new Date(lsT).getMinutes()).padStart(2, '0')}）` : (b.live ? '现在（实时）' : '现在');
-      rows.push(`<tr class="is-now"><td>${nowLab}</td><td>${px ? F.usd(px, 0) : '—'}</td><td>${wan(b.coins)}</td><td>${(b.coins / supplyAt(Date.now()) * 100).toFixed(2)}%</td><td>${dTxt(washed)}</td><td>${lsTxt(glNow)}</td><td>${lsTxt(tpNow)}</td><td>${st}${b.est ? '（估算）' : ''}${lsEst}</td></tr>`);
+      const mvNow = mvrvLive(px);
+      rows.push(`<tr class="is-now"><td>${nowLab}</td><td>${px ? F.usd(px, 0) : '—'}</td><td>${mvNow ? mvNow.v.toFixed(2) : '—'}</td><td>${wan(b.coins)}</td><td>${(b.coins / supplyAt(Date.now()) * 100).toFixed(2)}%</td><td>${dTxt(washed)}</td><td>${lsTxt(glNow)}</td><td>${lsTxt(tpNow)}</td><td>${st}${b.est ? '（估算）' : ''}${lsEst}</td></tr>`);
     }
-    setHtml('btc.bottomCmp', `<table class="cmp-table"><thead><tr><th>时点</th><th>价格</th><th>持仓（枚）</th><th>杠杆率</th><th>已洗掉</th><th>散户多空比</th><th>大户多空比</th><th>说明</th></tr></thead><tbody>${rows.join('')}</tbody></table>`);
+    setHtml('btc.bottomCmp', `<table class="cmp-table"><thead><tr><th>时点</th><th>价格</th><th>MVRV</th><th>持仓（枚）</th><th>杠杆率</th><th>已洗掉</th><th>散户多空比</th><th>大户多空比</th><th>说明</th></tr></thead><tbody>${rows.join('')}</tbody></table>`);
     if (b) {
       const lo = b.peak * (1 - 0.36), hi = b.peak * (1 - 0.27);
       const like = b.drop >= 27 ? '已经达到历次真底的洗盘幅度'
@@ -1961,12 +1974,16 @@ body.show-tables .data-table { display: block; }
     /* 1. 估值 */
     let r1 = { t: '价格够便宜', s: 'wait', v: '读取中' };
     let mayer = null;
-    if (px && v && v.ma200d) {
-      mayer = px / v.ma200d;
+    const mv = mvrvLive(px);
+    if (px && v && v.ma200d) mayer = px / v.ma200d;
+    if (px && mv) {
+      /* MVRV < 1：现价低于全网持币成本，历次熊底都在 0.56–0.88 */
+      const s = mv.v < 1 ? 'ok' : (mv.v < 1.2 || (mayer != null && mayer <= 0.85)) ? 'mid' : 'no';
+      r1 = { t: '价格够便宜', s, v: `MVRV ${mv.v.toFixed(2)} · 持币成本 ${F.usd(mv.rp, 0)}` };
+    } else if (mayer != null) {
       const near200w = v.ma200w && px <= v.ma200w * 1.05;
       const s = (mayer <= 0.85 || near200w) ? 'ok' : mayer <= 1.05 ? 'mid' : 'no';
-      const d200w = v.ma200w ? (px / v.ma200w - 1) * 100 : null;
-      r1 = { t: '价格够便宜', s, v: `Mayer ${mayer.toFixed(2)}×${d200w != null ? ` · 200周线${d200w < 0 ? '下方' : '上方'} ${Math.abs(d200w).toFixed(0)}%` : ''}` };
+      r1 = { t: '价格够便宜', s, v: `Mayer ${mayer.toFixed(2)}×（MVRV 读取中）` };
     }
     rows.push(r1);
 
@@ -2034,7 +2051,7 @@ body.show-tables .data-table { display: block; }
     card.dataset.tone = tone;
     set('dc.btc.badge', badge); set('dc.btc.verdict', verdict); setHtml('dc.btc.action', action);
 
-    S.sc.btc = { id: scId, tone, badge, verdict, okN, drop, vsPeak: bcar ? bcar.vsPeak : null, mayer, rows };
+    S.sc.btc = { id: scId, tone, badge, verdict, okN, drop, vsPeak: bcar ? bcar.vsPeak : null, mayer, mvrv: mv ? mv.v : null, rp: mv ? mv.rp : null, rows };
     syncScenarioUI();
 
     const bits = [];
@@ -2278,12 +2295,12 @@ body.show-tables .data-table { display: block; }
       items: [
         {
           id: 'wait', step: '观望区', badge: '观望', verdict: '尚未见底 · 继续等待', tone: 'neut',
-          cond: '5 项条件达标 < 3 项，且价格未进入低估区（Mayer > 0.85 且高于 200 周线 5% 以上）。',
+          cond: '5 项条件达标 < 3 项，且价格仍高于全网持币成本（MVRV ≥ 1）。',
           act: '估值与杠杆均未到位，耐心观望，不急于抄底。'
         },
         {
           id: 'left', step: '建仓区', badge: '左侧低估', verdict: '已入低估区 · 等杠杆出清', tone: 'warn',
-          cond: '价格已入低估（Mayer ≤ 0.85 或近/破 200 周线）或达标 ≥ 3 项，但合约杠杆尚未出清（持仓较 1 年高点回撤 < 20%）。',
+          cond: '价格已跌破全网持币成本（MVRV < 1）或达标 ≥ 3 项，但合约杠杆尚未出清（持仓较 1 年高点回撤 < 20%）。',
           act: '价格与情绪已便宜，但车还重、谨防插针扫杠杆；只适合小仓定投现货，重仓等持仓回撤扩大或站稳 20 日线。'
         },
         {
@@ -2298,7 +2315,7 @@ body.show-tables .data-table { display: block; }
         }
       ],
       thresholds: [
-        '价格够便宜：Mayer ≤ 0.85 或 ≤ 200W×1.05（绿）；≤ 1.05（黄）',
+        '价格够便宜：MVRV < 1，即现价低于全网持币成本（绿）；MVRV < 1.2 或 Mayer ≤ 0.85（黄）。历次熊底 MVRV 在 0.56–0.88',
         '杠杆清干净：持仓较 1 年高点回撤 ≥ 27%（绿，历次真底 27–36%）；20–27%（黄）；< 20%（红）',
         '情绪够恐慌：恐贪指数 ≤ 25（绿）；26–40（黄）；> 40（红）',
         '费率冷/矿工投降：年化费率 ≤ 5% 或 30D<60D 算力（绿）；≤ 11%（黄）',
@@ -2401,10 +2418,10 @@ body.show-tables .data-table { display: block; }
     if (tab === 'btc') {
       const v = S.btcVal;
       const lev = (sc.vsPeak != null && sc.vsPeak > 0) ? `反增 ${sc.vsPeak.toFixed(1)}%` : (sc.drop != null ? `现 ${sc.drop.toFixed(1)}%` : '读取中');
-      if (z === 0) return { join: '或', items: [{ c: 'Mayer ≤ 0.85', n: `现 ${sc.mayer != null ? sc.mayer.toFixed(2) : '—'}` }, { c: '跌到 200 周线附近', n: v && v.ma200w ? `${F.usd(v.ma200w * 1.05, 0)} 以下` : '' }] };
+      if (z === 0) return { join: '且', items: [{ c: `跌破全网持币成本${sc.rp ? ' ' + F.usd(sc.rp, 0) : ''}（MVRV < 1）`, n: `现 ${sc.mvrv != null ? sc.mvrv.toFixed(2) : '—'}` }] };
       if (z === 1) {
         const it = [{ c: '合约杠杆洗掉 ≥20%', n: lev }];
-        if (st(0) !== 'ok') it.push({ c: '价格够便宜', n: sc.mayer != null ? `Mayer ${sc.mayer.toFixed(2)}` : '' });
+        if (st(0) !== 'ok') it.push({ c: 'MVRV < 1', n: sc.mvrv != null ? `现 ${sc.mvrv.toFixed(2)}` : '' });
         return { join: '且', items: it };
       }
       return { join: '且', items: [{ c: '绿灯 ≥4/5', n: `现 ${sc.okN}/5` }, { c: '杠杆洗掉 ≥27% 最快', n: lev }] };
@@ -2474,8 +2491,8 @@ body.show-tables .data-table { display: block; }
           `<b>→ 进入重仓区（第 4 档「真底共振」）：</b>持仓回撤 <b>≥20%</b> 且绿灯达 <b>≥4/5</b>（回撤到 ≥27% 会直接点亮第 2 项绿灯，或由「美盘接盘 & 止跌」补齐）。未绿项：${notOk}。`;
       }
       if (sc.id === 'wait') {
-        return `当前位置：<b>${ZONE_NAMES[zoneIdx('btc', sc)] || ''}区 · 第 ${idx}/4 档「${sc.badge}」</b>——仅 <b>${sc.okN}/5</b> 项绿灯${sc.mayer != null ? `（Mayer ${sc.mayer.toFixed(2)}×）` : ''}。<br>` +
-          `<b>→ 下一档触发：</b>价格跌入低估区（Mayer ≤ 0.85 或近 200 周线）或绿灯达 ≥3 项，将根据杠杆出清度进入「左侧低估」或「筑底中」。`;
+        return `当前位置：<b>${ZONE_NAMES[zoneIdx('btc', sc)] || ''}区 · 第 ${idx}/4 档「${sc.badge}」</b>——仅 <b>${sc.okN}/5</b> 项绿灯${sc.mvrv != null ? `（MVRV ${sc.mvrv.toFixed(2)}）` : ''}。<br>` +
+          `<b>→ 下一档触发：</b>价格跌破全网持币成本（MVRV < 1）或绿灯达 ≥3 项，将根据杠杆出清度进入「左侧低估」或「筑底中」。`;
       }
       if (sc.id === 'base') {
         return `当前位置：<b>${ZONE_NAMES[zoneIdx('btc', sc)] || ''}区 · 第 ${idx}/4 档「${sc.badge}」</b>——已有 <b>${sc.okN}/5</b> 项绿灯、杠杆已至少部分出清（回撤 ${dropTxt}）。<br>` +
@@ -2609,14 +2626,23 @@ body.show-tables .data-table { display: block; }
     const box = chartBox('btcVal');
     if (!S.btcWeekly || !S.btcDaily || !S.btcVal) { Chart.empty(box, '正在加载价格与均线…'); return; }
     const yrs = S.btcValYears, from = yrs ? Date.now() - yrs * 365 * DAY : -Infinity;
+    /* 全网持币成本及历次熊底深度线；长周期视图按周取样，与周收盘对齐 */
+    const rpSrc = (S.mvrv || []).filter(r => r.t >= from).filter((r, i, a) => yrs === 1 || (a.length - 1 - i) % 7 === 0);
+    const rpLines = rpSrc.length > 1 ? [
+      { name: '全网持币成本', color: cssVar('--series-dxy'), points: rpSrc.map(r => [r.t, r.rp]), width: 1.8 },
+      { name: '成本×0.75（FTX 底）', color: cssVar('--text-muted'), points: rpSrc.map(r => [r.t, r.rp * 0.75]), width: 1.1, dash: true },
+      { name: '成本×0.69（2018 底）', color: cssVar('--text-muted'), points: rpSrc.map(r => [r.t, r.rp * 0.69]), width: 1.1, dash: true }
+    ] : [];
     const series = yrs === 1 ? [
       { name: 'BTC 日收盘', color: cssVar('--series-btc'), points: S.btcDaily.filter(k => k.t >= from).map(k => [k.t, k.c]) },
       { name: '200 日均线', color: cssVar('--series-ma1'), points: S.btcVal.ma200dArr.filter(p => p[0] >= from), width: 1.5, dash: true },
-      { name: '200 周均线', color: cssVar('--series-ma2'), points: S.btcVal.ma200wArr.filter(p => p[0] >= from - 10 * DAY), width: 1.8 }
+      { name: '200 周均线', color: cssVar('--series-ma2'), points: S.btcVal.ma200wArr.filter(p => p[0] >= from - 10 * DAY), width: 1.8 },
+      ...rpLines
     ] : [
       { name: 'BTC 周收盘', color: cssVar('--series-btc'), points: S.btcWeekly.filter(k => k.t >= from).map(k => [k.t, k.c]) },
       { name: '200 日均线（29周）', color: cssVar('--series-ma1'), points: smaSeries(S.btcWeekly, 29, k => k.c).filter(p => p[0] >= from), width: 1.4, dash: true },
-      { name: '200 周均线', color: cssVar('--series-ma2'), points: S.btcVal.ma200wArr.filter(p => p[0] >= from), width: 1.8 }
+      { name: '200 周均线', color: cssVar('--series-ma2'), points: S.btcVal.ma200wArr.filter(p => p[0] >= from), width: 1.8 },
+      ...rpLines
     ];
     Chart.line(box, { series, log: S.btcValScale === 'log', marks: cycleMarks(), showMarkValue: false, yFormat: F.usdShort, tipFormat: v => F.usd(v, 0), xFormat: fmtYm, tipTitle: fmtYmd });
   }
@@ -2926,6 +2952,23 @@ body.show-tables .data-table { display: block; }
     }
     if (S.cot) computeCotMeta();
     renderBtcCard(); renderGoldCard(); renderActiveTab();
+  }
+
+  async function loadMvrv() {
+    const d = await guard('mvrv', () => API.mvrv());
+    if (d && d.length > 100) { S.mvrv = d; renderBtcCard(); renderActiveTab(); }
+  }
+  /* 实时 MVRV = 现价 ÷ 最近一天的持币成本（持币成本一天内几乎不变） */
+  function mvrvLive(px) {
+    if (!S.mvrv || !S.mvrv.length) return null;
+    const last = S.mvrv[S.mvrv.length - 1];
+    return px ? { v: px / last.rp, rp: last.rp, t: last.t } : { v: last.mvrv, rp: last.rp, t: last.t };
+  }
+  function mvrvAt(t) {
+    if (!S.mvrv) return null;
+    const day = Math.floor(t / DAY) * DAY;
+    const r = S.mvrv.find(x => Math.floor(x.t / DAY) * DAY === day);
+    return r ? r.mvrv : null;
   }
 
   async function loadOiLong() {
@@ -3263,7 +3306,7 @@ body.show-tables .data-table { display: block; }
     guard('paxg-rest', () => API.ticker24('PAXGUSDT')).then(t => { if (t && (!S.gold || !S.gold.open)) updateGoldTicker(t, false); });
 
     ensureChain();
-    loadSharedKlines(); loadOiLong(); loadGoldCot(); loadDxy(); loadVixHistory(); loadQqqmHistory(); loadHashrate(); loadShortTerm(false);
+    loadSharedKlines(); loadMvrv(); loadOiLong(); loadGoldCot(); loadDxy(); loadVixHistory(); loadQqqmHistory(); loadHashrate(); loadShortTerm(false);
 
     every(30000,  refreshFast);
     every(60000,  refreshVix);
@@ -3287,7 +3330,7 @@ body.show-tables .data-table { display: block; }
       renderStatus();
       const now = Date.now();
       if (now - lastFast > 30000) { lastFast = now; refreshFast(); refreshVix(); refreshUsQuotes(); }
-      if (now - lastSlow > 600000) { lastSlow = now; ensureChain(); loadSharedKlines(); loadShortTerm(false); }
+      if (now - lastSlow > 600000) { lastSlow = now; ensureChain(); loadSharedKlines(); loadShortTerm(false); loadMvrv(); }
     });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
       if (!document.documentElement.dataset.theme) onThemeChange();
