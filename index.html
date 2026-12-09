@@ -175,8 +175,18 @@ p, figure, figcaption, ul { margin: 0; }
 .tk .d[data-dir="up"]   { color: var(--up); }
 .tk .d[data-dir="down"] { color: var(--down); }
 .tk .d[data-dir="flat"] { color: var(--text-muted); }
+.tk .x { font-family: var(--mono); font-size: 10.5px; color: var(--text-muted); }
+.tk .x:empty { display: none; }
 
 .top-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title right" "ticker ticker"; gap: 6px 10px; padding-top: 7px; padding-bottom: 7px; }
+  .top-left { display: contents; }
+  .title-wrap { grid-area: title; }
+  .top-right { grid-area: right; flex-wrap: nowrap; }
+  .ticker-strip { grid-area: ticker; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .ticker-strip::-webkit-scrollbar { display: none; }
+}
 .btn {
   border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary);
   font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 8px; cursor: pointer;
@@ -229,44 +239,16 @@ main { max-width: 1480px; margin: 0 auto; padding: 16px clamp(14px, 2.6vw, 28px)
   margin-bottom: 8px;
 }
 .dcard-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); letter-spacing: .01em; }
-.dcard-badge {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 11px; font-weight: 650; padding: 2px 9px; border-radius: 999px;
-  background: var(--neut-bg); color: var(--text-secondary); white-space: nowrap;
-}
-.dcard-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.dcard[data-tone="good"] .dcard-badge { background: var(--good-bg); color: var(--good); }
-.dcard[data-tone="warn"] .dcard-badge { background: var(--warn-bg); color: var(--warn); }
-.dcard[data-tone="bad"]  .dcard-badge { background: var(--bad-bg);  color: var(--bad); }
+.dcard-prog { font-size: 11px; font-family: var(--mono); color: var(--text-muted); white-space: nowrap; }
 
 .dcard-verdict {
   font-size: 19px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25;
-  margin-bottom: 4px;
+  margin-bottom: 10px;
 }
 .dcard[data-tone="good"] .dcard-verdict { color: var(--good); }
 .dcard[data-tone="warn"] .dcard-verdict { color: var(--warn); }
 .dcard[data-tone="bad"]  .dcard-verdict { color: var(--bad); }
 
-.dcard-sub {
-  font-size: 12px; color: var(--text-secondary); font-family: var(--mono);
-  margin-bottom: 10px;
-}
-
-/* 达标进度条 */
-.prog-row {
-  display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
-}
-.prog-track {
-  flex: 1; height: 5px; border-radius: 999px; background: var(--surface-2); overflow: hidden;
-}
-.prog-fill {
-  height: 100%; width: 0%; border-radius: 999px; background: var(--text-muted);
-  transition: width .3s ease;
-}
-.dcard[data-tone="good"] .prog-fill { background: var(--good); }
-.dcard[data-tone="warn"] .prog-fill { background: var(--warn); }
-.dcard[data-tone="bad"]  .prog-fill { background: var(--bad); }
-.prog-txt { font-size: 11px; font-family: var(--mono); color: var(--text-muted); white-space: nowrap; }
 
 /* 信号灯清单 */
 .sig-list {
@@ -306,12 +288,6 @@ main { max-width: 1480px; margin: 0 auto; padding: 16px clamp(14px, 2.6vw, 28px)
 }
 .dcard-action b { color: var(--text-primary); font-weight: 600; }
 
-.dcard-foot {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-top: 8px; font-size: 11px; color: var(--text-muted);
-}
-.dcard-cta { color: var(--seq-1); font-weight: 600; }
-.dcard[data-tab="gold"] .dcard-cta { color: var(--series-gold); }
 
 /* ── 仓位地图：三个标的一眼看「观望 / 建仓 / 补仓 / 重仓」 ─────────────── */
 .zone-map { margin-bottom: 18px; }
@@ -418,9 +394,6 @@ main { max-width: 1480px; margin: 0 auto; padding: 16px clamp(14px, 2.6vw, 28px)
 }
 .meta-strip b { font-family: var(--mono); color: var(--text-primary); font-weight: 600; }
 
-/* 减半复盘双列风控卡 */
-.rule-box { padding: 13px 15px; }
-.rule-box h3 { font-size: 13.5px; margin-bottom: 8px; }
 .rule-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--text-secondary); }
 .rule-list b { color: var(--text-primary); font-weight: 600; }
 
@@ -465,8 +438,7 @@ svg.viz { display: block; width: 100%; height: 100%; overflow: visible; }
 /* ── 延迟构建的数据表 ───────────────────────────────────────────────── */
 .data-table { display: none; margin-top: 10px; max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
 /* 历次底部杠杆对照表 */
-.cmp-wrap { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
-.cmp-wrap h4 { margin: 0 0 4px; font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+.cmp-card { margin-top: var(--gap); }
 .cmp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .cmp-table { border-collapse: collapse; width: 100%; font-size: 11.5px; min-width: 560px; }
 .cmp-table th, .cmp-table td { padding: 4px 7px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -496,6 +468,7 @@ body.show-tables .data-table { display: block; }
   font-size: 12px; color: var(--text-secondary); user-select: none;
 }
 .drawer summary::-webkit-details-marker { display: none; }
+.drawer-hint { color: var(--text-muted); font-weight: 400; }
 .drawer-body { padding: 0 14px 14px; border-top: 1px solid var(--border); }
 .status-grid { display: grid; gap: 7px; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); margin: 12px 0; }
 .status-item {
@@ -516,13 +489,6 @@ body.show-tables .data-table { display: block; }
   gap: 8px; padding-top: 12px;
 }
 .sc-head-hint { font-size: 11.5px; color: var(--text-muted); }
-.sc-sum-pill {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
-  background: var(--surface-2); color: var(--text-secondary); margin-left: 8px;
-}
-.sc-sum-pill[data-tone="good"] { background: var(--good-bg); color: var(--good); }
-.sc-sum-pill[data-tone="warn"] { background: var(--warn-bg); color: var(--warn); }
 .sc-now {
   margin: 10px 0 12px; padding: 10px 12px; border-radius: 9px;
   background: var(--surface-2); border: 1px solid var(--border);
@@ -605,7 +571,7 @@ body.show-tables .data-table { display: block; }
     <div class="ticker-strip" aria-label="核心实时行情">
       <span class="tk"><span class="k">BTC</span><span class="v" data-f="tk.btc">—</span><span class="d" data-f="tk.btcD"></span></span>
       <span class="tk"><span class="k">黄金</span><span class="v" data-f="tk.gold">—</span><span class="d" data-f="tk.goldD"></span></span>
-      <span class="tk" title="Invesco NASDAQ 100 ETF（纳指 100 核心 ETF）"><span class="k">QQQM</span><span class="v" data-f="tk.qqqm">—</span><span class="d" data-f="tk.qqqmD"></span></span>
+      <span class="tk" title="Invesco NASDAQ 100 ETF（纳指 100 核心 ETF）；美股休市时附盘前/盘后价"><span class="k">QQQM</span><span class="v" data-f="tk.qqqm">—</span><span class="d" data-f="tk.qqqmD"></span><span class="x" data-f="tk.qqqmX"></span></span>
       <span class="tk"><span class="k">美元指数</span><span class="v" data-f="tk.dxy">—</span><span class="d" data-f="tk.dxyD"></span></span>
       <span class="tk" title="美股恐慌指数（CBOE）：≥30 极端恐慌常现跨市场流动性底，20–30 警戒，<20 平稳"><span class="k">恐慌指数</span><span class="v" data-f="tk.vix">—</span><span class="d" data-f="tk.vixD"></span></span>
     </div>
@@ -627,7 +593,7 @@ body.show-tables .data-table { display: block; }
     <div class="zone-rows">
       <button type="button" class="zone-tile" data-tab="btc" data-z="-1">
         <span class="zt-top">
-          <span class="zt-id"><span class="zt-name">比特币</span><span class="zt-px" data-f="zm.btc.px">—</span></span>
+          <span class="zt-id"><span class="zt-name">比特币</span></span>
           <span class="zt-pill" data-f="zm.btc.zone">读取中</span>
         </span>
         <span class="zt-gauge"><span class="zt-seg"><i></i><span>观望</span></span><span class="zt-seg"><i></i><span>建仓</span></span><span class="zt-seg"><i></i><span>补仓</span></span><span class="zt-seg"><i></i><span>重仓</span></span></span>
@@ -635,7 +601,7 @@ body.show-tables .data-table { display: block; }
       </button>
       <button type="button" class="zone-tile" data-tab="gold" data-z="-1">
         <span class="zt-top">
-          <span class="zt-id"><span class="zt-name">黄金</span><span class="zt-px" data-f="zm.gold.px">—</span></span>
+          <span class="zt-id"><span class="zt-name">黄金</span></span>
           <span class="zt-pill" data-f="zm.gold.zone">读取中</span>
         </span>
         <span class="zt-gauge"><span class="zt-seg"><i></i><span>观望</span></span><span class="zt-seg"><i></i><span>建仓</span></span><span class="zt-seg"><i></i><span>补仓</span></span><span class="zt-seg"><i></i><span>重仓</span></span></span>
@@ -643,7 +609,7 @@ body.show-tables .data-table { display: block; }
       </button>
       <button type="button" class="zone-tile" data-tab="qqqm" data-z="-1">
         <span class="zt-top">
-          <span class="zt-id"><span class="zt-name">纳指 QQQM</span><span class="zt-px" data-f="zm.qqqm.px">—</span></span>
+          <span class="zt-id"><span class="zt-name">纳指 QQQM</span></span>
           <span class="zt-pill" data-f="zm.qqqm.zone">读取中</span>
         </span>
         <span class="zt-gauge"><span class="zt-seg"><i></i><span>观望</span></span><span class="zt-seg"><i></i><span>建仓</span></span><span class="zt-seg"><i></i><span>补仓</span></span><span class="zt-seg"><i></i><span>重仓</span></span></span>
@@ -658,67 +624,40 @@ body.show-tables .data-table { display: block; }
     <!-- 卡片 1：比特币现货底部 -->
     <article class="dcard is-active" id="card-btc" data-tab="btc" data-tone="neut">
       <div class="dcard-head">
-        <span class="dcard-label">① 比特币 · 现货大底</span>
-        <span class="dcard-badge" data-f="dc.btc.badge">读取中</span>
+        <span class="dcard-label">比特币 · 底部信号灯</span>
+        <span class="dcard-prog" data-f="dc.btc.prog">— / 5</span>
       </div>
       <div class="dcard-verdict" data-f="dc.btc.verdict">正在计算…</div>
-      <div class="dcard-sub" data-f="dc.btc.sub">等待估值与杠杆数据</div>
-      <div class="prog-row">
-        <div class="prog-track"><div class="prog-fill" data-f="dc.btc.bar"></div></div>
-        <span class="prog-txt" data-f="dc.btc.prog">— / 5</span>
-      </div>
       <ul class="sig-list" data-f="dc.btc.list">
         <li><span class="sig-left"><i class="sig-dot" data-s="wait"></i>正在加载指标…</span><span class="sig-val">—</span></li>
       </ul>
       <div class="dcard-action" data-f="dc.btc.action">数据就绪后给出直接操作建议。</div>
-      <div class="dcard-foot">
-        <span data-f="dc.btc.foot">估值 · 杠杆 · 情绪 · 买盘</span>
-        <span class="dcard-cta">查看趋势图 ↓</span>
-      </div>
     </article>
 
     <!-- 卡片 2：黄金底部 -->
     <article class="dcard" id="card-gold" data-tab="gold" data-tone="neut">
       <div class="dcard-head">
-        <span class="dcard-label">② 黄金 · 波段 / 大底</span>
-        <span class="dcard-badge" data-f="dc.gold.badge">读取中</span>
+        <span class="dcard-label">黄金 · 底部信号灯</span>
+        <span class="dcard-prog" data-f="dc.gold.prog">— / 4</span>
       </div>
       <div class="dcard-verdict" data-f="dc.gold.verdict">正在计算…</div>
-      <div class="dcard-sub" data-f="dc.gold.sub">等待金价与 CFTC 持仓</div>
-      <div class="prog-row">
-        <div class="prog-track"><div class="prog-fill" data-f="dc.gold.bar"></div></div>
-        <span class="prog-txt" data-f="dc.gold.prog">— / 4</span>
-      </div>
       <ul class="sig-list" data-f="dc.gold.list">
         <li><span class="sig-left"><i class="sig-dot" data-s="wait"></i>正在加载指标…</span><span class="sig-val">—</span></li>
       </ul>
       <div class="dcard-action" data-f="dc.gold.action">数据就绪后给出直接操作建议。</div>
-      <div class="dcard-foot">
-        <span data-f="dc.gold.foot">回撤 · CFTC 轻重 · 美元</span>
-        <span class="dcard-cta">查看趋势图 ↓</span>
-      </div>
     </article>
 
     <!-- 卡片 3：纳指 QQQM 抄底信号 -->
     <article class="dcard" id="card-qqqm" data-tab="qqqm" data-tone="neut">
       <div class="dcard-head">
-        <span class="dcard-label">③ 纳指 QQQM · 波段 / 大底</span>
-        <span class="dcard-badge" data-f="dc.qqqm.badge">读取中</span>
+        <span class="dcard-label">纳指 QQQM · 底部信号灯</span>
+        <span class="dcard-prog" data-f="dc.qqqm.prog">— / 5</span>
       </div>
       <div class="dcard-verdict" data-f="dc.qqqm.verdict">正在计算…</div>
-      <div class="dcard-sub" data-f="dc.qqqm.sub">等待 QQQM 日线、波动率与利率数据</div>
-      <div class="prog-row">
-        <div class="prog-track"><div class="prog-fill" data-f="dc.qqqm.bar"></div></div>
-        <span class="prog-txt" data-f="dc.qqqm.prog">— / 5</span>
-      </div>
       <ul class="sig-list" data-f="dc.qqqm.list">
         <li><span class="sig-left"><i class="sig-dot" data-s="wait"></i>正在加载指标…</span><span class="sig-val">—</span></li>
       </ul>
       <div class="dcard-action" data-f="dc.qqqm.action">数据就绪后给出直接操作建议。</div>
-      <div class="dcard-foot">
-        <span data-f="dc.qqqm.foot">回撤 · 波动超卖 · 利率信用</span>
-        <span class="dcard-cta">查看趋势图 ↓</span>
-      </div>
     </article>
 
   </section>
@@ -777,11 +716,6 @@ body.show-tables .data-table { display: block; }
           </div>
         </figcaption>
         <div class="chart" data-chart="btcOi"></div>
-        <div class="cmp-wrap">
-          <h4>历次底部杠杆对照（币安 BTC 永续）</h4>
-          <div class="cmp-scroll" data-f="btc.bottomCmp">正在读取合约持仓…</div>
-          <p class="cmp-note" data-f="btc.bottomNote"></p>
-        </div>
       </figure>
 
       <figure class="card">
@@ -802,6 +736,12 @@ body.show-tables .data-table { display: block; }
         <div class="chart" data-chart="sentChart"></div>
       </figure>
     </div>
+
+    <figure class="card cmp-card">
+      <figcaption><h3>历次底部杠杆对照（币安 BTC 永续）</h3><p>真底都先把合约持仓从高点洗掉 27–36%，「现在」一行实时更新</p></figcaption>
+      <div class="cmp-scroll" data-f="btc.bottomCmp">正在读取合约持仓…</div>
+      <p class="cmp-note" data-f="btc.bottomNote"></p>
+    </figure>
 
     <div class="meta-strip" data-f="btc.meta">正在汇总稳定币干火药、季度基差与大户仓位…</div>
   </section>
@@ -910,10 +850,9 @@ body.show-tables .data-table { display: block; }
   <details class="drawer" id="scenarioDrawer">
     <summary>
       <span>
-        <strong>全部预设场景与当前所处位置</strong>
-        <span class="sc-sum-pill" id="scSumPill" data-tone="neut" data-f="sc.summary">读取中…</span>
+        <strong>各区间判定规则</strong> <span class="drawer-hint">（建仓 / 补仓 / 重仓分别要满足什么）</span>
       </span>
-      <span>展开查看全部场景 ▾</span>
+      <span>展开 ▾</span>
     </summary>
     <div class="drawer-body">
       <div class="sc-head">
@@ -1981,7 +1920,9 @@ body.show-tables .data-table { display: block; }
       const washed = -b.vsPeak;
       const st = b.newHigh ? '不降反升，创一年新高' : washed >= 27 ? '已达真底洗盘幅度' : '还没洗够';
       const lsEst = ((S.glsrNow ? S.glsrNow.est : S.glsrEst) || (S.tlsrNow ? S.tlsrNow.est : S.tlsrEst)) ? '（多空比估算）' : '';
-      rows.push(`<tr class="is-now"><td>现在${b.live ? '（实时）' : ''}</td><td>${px ? F.usd(px, 0) : '—'}</td><td>${wan(b.coins)}</td><td>${(b.coins / supplyAt(Date.now()) * 100).toFixed(2)}%</td><td>${dTxt(washed)}</td><td>${lsTxt(glNow)}</td><td>${lsTxt(tpNow)}</td><td>${st}${b.est ? '（估算）' : ''}${lsEst}</td></tr>`);
+      const lsT = S.glsrNow ? S.glsrNow.t : null;
+      const nowLab = lsT ? `现在（${String(new Date(lsT).getHours()).padStart(2, '0')}:${String(new Date(lsT).getMinutes()).padStart(2, '0')}）` : (b.live ? '现在（实时）' : '现在');
+      rows.push(`<tr class="is-now"><td>${nowLab}</td><td>${px ? F.usd(px, 0) : '—'}</td><td>${wan(b.coins)}</td><td>${(b.coins / supplyAt(Date.now()) * 100).toFixed(2)}%</td><td>${dTxt(washed)}</td><td>${lsTxt(glNow)}</td><td>${lsTxt(tpNow)}</td><td>${st}${b.est ? '（估算）' : ''}${lsEst}</td></tr>`);
     }
     setHtml('btc.bottomCmp', `<table class="cmp-table"><thead><tr><th>时点</th><th>价格</th><th>持仓（枚）</th><th>杠杆率</th><th>已洗掉</th><th>散户多空比</th><th>大户多空比</th><th>说明</th></tr></thead><tbody>${rows.join('')}</tbody></table>`);
     if (b) {
@@ -2016,13 +1957,6 @@ body.show-tables .data-table { display: block; }
     const annFund = S.fundingRate != null ? S.fundingRate * 3 * 365 * 100 : null;
     const cbPrem = (S.cbPrice && px) ? (S.cbPrice / px - 1) * 100 : null;
 
-    if (px && v && v.ma200w) {
-      const dist200w = (px / v.ma200w - 1) * 100;
-      set('dc.btc.sub', `现价 ${F.usd(px, 0)} · 200周铁底线 ${F.usd(v.ma200w, 0)} (${F.pct(dist200w, 0)})`);
-    } else if (px) {
-      set('dc.btc.sub', `现价 ${F.usd(px, 0)}`);
-    }
-
     const rows = [];
     /* 1. 估值 */
     let r1 = { t: '价格够便宜', s: 'wait', v: '读取中' };
@@ -2031,7 +1965,8 @@ body.show-tables .data-table { display: block; }
       mayer = px / v.ma200d;
       const near200w = v.ma200w && px <= v.ma200w * 1.05;
       const s = (mayer <= 0.85 || near200w) ? 'ok' : mayer <= 1.05 ? 'mid' : 'no';
-      r1 = { t: '价格够便宜', s, v: `Mayer ${mayer.toFixed(2)}×${near200w ? ' · 破/近200W线' : ''}` };
+      const d200w = v.ma200w ? (px / v.ma200w - 1) * 100 : null;
+      r1 = { t: '价格够便宜', s, v: `Mayer ${mayer.toFixed(2)}×${d200w != null ? ` · 200周线${d200w < 0 ? '下方' : '上方'} ${Math.abs(d200w).toFixed(0)}%` : ''}` };
     }
     rows.push(r1);
 
@@ -2079,22 +2014,22 @@ body.show-tables .data-table { display: block; }
 
     renderSigList('dc.btc.list', rows);
     const okN = rows.filter(r => r.s === 'ok').length;
-    set('dc.btc.prog', `${okN} / 5 达标`);
+    set('dc.btc.prog', `${okN} / 5 项达标`);
     const bar = fld('dc.btc.bar'); if (bar) bar.style.width = `${(okN / 5) * 100}%`;
 
-    let scId = 'wait', tone = 'neut', badge = '观望', verdict = '尚未见底 · 继续等待', action = '估值与杠杆均未到位，耐心观望，不急于抄底。';
+    let scId = 'wait', tone = 'neut', badge = '观望', verdict = '尚未见底 · 继续等待', action = '估值与杠杆都没到位，只做常规定投。';
     if (okN >= 4 && r1.s === 'ok' && r2.s !== 'no') {
       scId = 'bottom'; tone = 'good'; badge = '真底共振'; verdict = '高赔率大底 · 可分批重仓';
-      action = '<b>建议：</b>估值、杠杆出清与恐慌情绪已形成共振，可按计划分批买入现货；右侧确认看站稳 20 日均线。';
+      action = '<b>现在：</b>估值、杠杆出清与恐慌共振，按计划分批重仓现货。';
     } else if ((r1.s === 'ok' || okN >= 3) && r2.s === 'no') {
       scId = 'left'; tone = 'warn'; badge = '左侧低估'; verdict = '已入低估区 · 等杠杆出清';
       const levTxt = bcar && bcar.newHigh
         ? `合约持仓不降反升、比一年高点还多 ${bcar.vsPeak.toFixed(1)}%（车更重）`
         : `合约杠杆仅清掉 ${drop != null ? drop.toFixed(0) : '—'}%（车还重）`;
-      action = `<b>建议：</b>价格与情绪已经很便宜，但${levTxt}，谨防插针扫杠杆；<b>只适合小仓定投现货</b>，重仓等持仓回撤扩大或站稳 20 日线。`;
+      action = `<b>现在：</b>价格已经便宜，但${levTxt}，谨防插针扫杠杆，<b>只小仓定投现货</b>。`;
     } else if ((r2.s === 'ok' || r2.s === 'mid') && (okN >= 3 || r1.s === 'ok')) {
       scId = 'base'; tone = 'warn'; badge = '筑底中'; verdict = '底部特征显现 · 差右侧确认';
-      action = '<b>建议：</b>核心底牌大多到位，可开始左侧分批布局现货，同时跟踪美盘 Coinbase 溢价转正与站上 20 日均线。';
+      action = '<b>现在：</b>核心底牌大多到位，可加第二批现货；留意美盘溢价转正、站上 20 日线。';
     }
     card.dataset.tone = tone;
     set('dc.btc.badge', badge); set('dc.btc.verdict', verdict); setHtml('dc.btc.action', action);
@@ -2107,17 +2042,7 @@ body.show-tables .data-table { display: block; }
     if (S.stableUsde != null) bits.push(`<span>USDe 套利盘 <b>$${F.big(S.stableUsde)}</b></span>`);
     if (S.basis) bits.push(`<span>季合(${S.basis.symbol.slice(-6)})基差 <b>${F.pct(S.basis.ann, 1)}</b>${S.basis.est ? '（估算）' : ''}</span>`);
     if (S.okxCoins) bits.push(`<span>OKX 永续校验 <b>${F.num(S.okxCoins, 0)} 枚</b></span>`);
-    const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-    const lsBit = (name, now, ser, serEst) => {
-      if (now) return `<span>${name} <b>${F.num(now.ratio, 2)}</b>（${hhmm(now.t)}${now.est ? ' · 估算' : ''}）</span>`;
-      if (ser && ser.length) return `<span>${name} <b>${F.num(ser[ser.length - 1].ratio, 2)}</b>${serEst ? '（估算）' : ''}</span>`;
-      return '';
-    };
-    const glBit = lsBit('散户多空比', S.glsrNow, S.glsr, S.glsrEst), tpBit = lsBit('大户多空比', S.tlsrNow, S.tlsr, S.tlsrEst);
-    if (glBit) bits.push(glBit);
-    if (tpBit) bits.push(tpBit);
     if (S.dvol != null) bits.push(`<span>Deribit 波动率 <b>${F.num(S.dvol, 1)}%</b></span>`);
-    if (S.vix) bits.push(`<span>恐慌指数 <b>${F.num(S.vix.last, 2)}</b>${isFinite(S.vix.yrHi) ? ` (52周高 ${F.num(S.vix.yrHi, 1)})` : ''}</span>`);
     if (bits.length) setHtml('btc.meta', bits.join(''));
     renderBottomCmp();
   }
@@ -2130,12 +2055,6 @@ body.show-tables .data-table { display: block; }
     const gv = S.goldVal, cm = S.cotMeta;
     const gpx = (S.gold && S.gold.last > 0) ? S.gold.last : (gv ? gv.last.c : null);
     const ddLive = (gpx && gv && gv.peak1y > 0) ? (gpx / gv.peak1y - 1) * 100 : (gv ? gv.dd1y : null);
-
-    if (gpx && gv) {
-      set('dc.gold.sub', `现价 ${F.usd(gpx, 2)} · 距1年高点 ${F.pct(ddLive, 1)} · 200日线 ${F.usd(gv.ma200, 0)}`);
-    } else if (gpx) {
-      set('dc.gold.sub', `现价 ${F.usd(gpx, 2)}`);
-    }
 
     const rows = [];
     /* 1. 价格跌幅（随实时金价动态重算） */
@@ -2175,23 +2094,23 @@ body.show-tables .data-table { display: block; }
 
     renderSigList('dc.gold.list', rows);
     const okN = rows.filter(r => r.s === 'ok').length;
-    set('dc.gold.prog', `${okN} / 4 达标`);
+    set('dc.gold.prog', `${okN} / 4 项达标`);
     const bar = fld('dc.gold.bar'); if (bar) bar.style.width = `${(okN / 4) * 100}%`;
 
-    let scId = 'wait', tone = 'neut', badge = '观望', verdict = '尚未见底 · 继续观望', action = '金价未深调且投机仓位未出清，继续等待更好位置。';
+    let scId = 'wait', tone = 'neut', badge = '观望', verdict = '尚未见底 · 继续观望', action = '金价没深调、投机仓位没出清，继续等。';
     if (r1.s === 'ok' && r2.s !== 'no' && r3.s === 'ok' && r4.s !== 'no') {
       scId = 'bottom'; tone = 'good'; badge = '底部确认'; verdict = '车轻企稳 · 可分批重仓';
-      action = '<b>建议：</b>价格跌幅、投机出清与止跌信号共振，可分批布局黄金。';
+      action = '<b>现在：</b>跌幅、投机出清与止跌共振，可分批重仓。';
     } else if (r1.s === 'ok' && r2.s !== 'no' && r3.s !== 'no') {
       scId = 'add'; tone = 'warn'; badge = '投机减轻'; verdict = '跌深且车变轻 · 等空头收手';
-      action = `<b>建议：</b>金价已跌深，CFTC 基金车也不再偏重，可以加第二批；重仓等「空头停止加码」转绿${r4.s === 'no' ? `，并站回 20 日线（${gv ? F.usd(gv.ma20, 0) : '—'}）或美元走弱` : ''}。`;
+      action = '<b>现在：</b>金价已跌深、基金车也变轻，可加第二批。';
     } else if (r1.s === 'ok' && (r2.s === 'no' || r3.s === 'no')) {
       scId = 'deep'; tone = 'warn'; badge = '深调待清'; verdict = '价格已跌深 · 等投机盘出清';
       const below20 = gv && gv.last.c < gv.ma20;
-      action = `<b>建议：</b>金价回撤已够深，可先上<b>首批小仓</b>；但 CFTC 基金车仍偏重${cm && cm.quad && cm.quad.text === '空头在加码' ? '且上周空头仍在加码' : ''}，补仓等投机盘继续撤退${below20 ? `、站回 20 日线（${F.usd(gv.ma20, 0)}）` : ''}。`;
+      action = `<b>现在：</b>回撤已够深，可先上<b>首批小仓</b>；CFTC 基金车仍偏重${cm && cm.quad && cm.quad.text === '空头在加码' ? '、上周空头还在加码' : ''}${below20 ? '、价格还在 20 日线下方' : ''}，先不加码。`;
     } else if (okN >= 2) {
       scId = 'watch'; tone = 'warn'; badge = '观察区'; verdict = '部分信号到位 · 等右侧企稳';
-      action = '<b>建议：</b>持续跟踪每周六凌晨 CFTC 净仓位变化及金价能否站稳 20 日线。';
+      action = '<b>现在：</b>部分信号到位但价格没跌深，只观察；CFTC 数据每周六凌晨更新。';
     }
     card.dataset.tone = tone;
     set('dc.gold.badge', badge); set('dc.gold.verdict', verdict); setHtml('dc.gold.action', action);
@@ -2251,13 +2170,9 @@ body.show-tables .data-table { display: block; }
     let extTxt = '';
     if (S.qqqmQ && S.qqqmQ.ext && S.qqqmQ.status !== 'REG_MKT') {
       const lb = S.qqqmQ.ext.type === 'PRE_MKT' ? '盘前' : S.qqqmQ.ext.type === 'POST_MKT' ? '盘后' : '盘外';
-      extTxt = ` (${lb} ${F.usd(S.qqqmQ.ext.last, 2)})`;
+      extTxt = `${lb} ${F.num(S.qqqmQ.ext.last, 2)}`;
     }
-    if (px && qv) {
-      set('dc.qqqm.sub', `现价 ${F.usd(px, 2)}${extTxt} · 回撤 ${F.pct(ddLive, 1)} · 200日线 ${F.usd(qv.ma200, 0)}`);
-    } else if (px) {
-      set('dc.qqqm.sub', `现价 ${F.usd(px, 2)}${extTxt}`);
-    }
+    set('tk.qqqmX', extTxt);
 
     const rows = [];
     /* 1. 价格跌够深 */
@@ -2324,19 +2239,19 @@ body.show-tables .data-table { display: block; }
 
     renderSigList('dc.qqqm.list', rows);
     const okN = rows.filter(r => r.s === 'ok').length;
-    set('dc.qqqm.prog', `${okN} / 5 达标`);
+    set('dc.qqqm.prog', `${okN} / 5 项达标`);
     const bar = fld('dc.qqqm.bar'); if (bar) bar.style.width = `${(okN / 5) * 100}%`;
 
-    let scId = 'wait', tone = 'neut', badge = '观望', verdict = '尚未见底 · 继续等待', action = '估值跌幅与恐慌均未到位，保持常规节奏，不急于抄底。';
+    let scId = 'wait', tone = 'neut', badge = '观望', verdict = '尚未见底 · 继续等待', action = '跌幅与恐慌都没到位，保持常规节奏。';
     if (okN >= 4 && r1.s === 'ok' && r4.s !== 'no' && r5.s !== 'no') {
       scId = 'bottom'; tone = 'good'; badge = '底部确认'; verdict = '高赔率买点 · 可分批重仓';
-      action = '<b>建议：</b>跌深、恐慌超卖与宏观/右侧止跌形成共振，可按计划分批重仓布局 QQQM。';
+      action = '<b>现在：</b>跌深、超卖与止跌共振，按计划分批重仓。';
     } else if ((r1.s === 'ok' || okN >= 3) && (r5.s === 'no' || (r4.s === 'no' && !above20))) {
       scId = 'left'; tone = 'warn'; badge = '左侧超卖'; verdict = '跌深恐慌 · 防继续杀估值';
-      action = `<b>建议：</b>跌幅与恐慌超卖已经到位，但${r4.s === 'no' ? '美债实际利率仍在抬升且信用债承压，' : ''}昨收尚未站回 20 日线（${qv ? F.usd(qv.ma20, 2) : '—'}），<b>只适合小仓分批定投</b>，重仓等站稳 20 日线或利率见顶。`;
+      action = `<b>现在：</b>跌幅与恐慌已到位，但${r4.s === 'no' ? '实际利率还在升、信用债承压，' : ''}价格还没止跌，<b>只小仓分批定投</b>。`;
     } else if (r1.s === 'ok' || (r1.s === 'mid' && okN >= 2)) {
       scId = 'base'; tone = 'warn'; badge = '筑底中'; verdict = '底部特征显现 · 差右侧确认';
-      action = `<b>建议：</b>核心抛压已大部分释放，可开始左侧分批布局 QQQM，重仓加码看收盘站稳 20 日线（${qv ? F.usd(qv.ma20, 2) : '—'}）与实际利率回落。`;
+      action = '<b>现在：</b>抛压已大部分释放，可加第二批。';
     }
     card.dataset.tone = tone;
     set('dc.qqqm.badge', badge); set('dc.qqqm.verdict', verdict); setHtml('dc.qqqm.action', action);
@@ -2522,21 +2437,10 @@ body.show-tables .data-table { display: block; }
   }
 
   function renderZoneMap() {
-    const pxOf = {
-      btc:  () => (S.btc ? { p: S.btc.last, d: S.btc.changePct, dec: 0, lab: '24h' } : null),
-      gold: () => (S.gold && S.gold.last > 0 ? { p: S.gold.last, d: S.gold.changePct, dec: 0, lab: '24h' } : null),
-      qqqm: () => (S.qqqmQ && S.qqqmQ.last > 0 ? { p: S.qqqmQ.last, d: S.qqqmQ.changePct, dec: 2, lab: '今日' } : null)
-    };
     let maxZ = -1;
     ['btc', 'gold', 'qqqm'].forEach(tab => {
       const sc = S.sc[tab], z = zoneReady(tab);
       const tile = document.querySelector(`.zone-tile[data-tab="${tab}"]`);
-      const q = pxOf[tab]();
-      const pxEl = fld(`zm.${tab}.px`);
-      if (q && pxEl) {
-        const h = `${F.usd(q.p, q.dec)}${isFinite(q.d) ? ` <span class="${q.d >= 0 ? 'up' : 'down'}">${F.pct(q.d, 1)}</span>` : ''}`;
-        if (pxEl.dataset.h !== h) { pxEl.dataset.h = h; pxEl.innerHTML = h; }
-      }
       if (!tile || z < 0) return;
       maxZ = Math.max(maxZ, z);
       if (tile.dataset.z !== String(z)) {
@@ -2549,17 +2453,7 @@ body.show-tables .data-table { display: block; }
       set(`zm.${tab}.zone`, `${ZONE_NAMES[z]}区`);
       const nx = fld(`zm.${tab}.next`), nh = zoneNextHtml(tab, sc, z);
       if (nx && nx.dataset.h !== nh) { nx.dataset.h = nh; nx.innerHTML = nh; }
-      set(`dc.${tab}.badge`, `${ZONE_NAMES[z]}区 · ${sc.badge}`);
     });
-    const pill = $('#scSumPill');
-    if (pill && maxZ >= 0) {
-      const lab = { btc: '比特币', gold: '黄金', qqqm: 'QQQM' };
-      const txt = ['btc', 'gold', 'qqqm'].filter(t => zoneReady(t) >= 0)
-        .map(t => `${lab[t]} ${ZONE_NAMES[zoneReady(t)]}`).join(' · ');
-      if (pill.textContent !== txt) pill.textContent = txt;
-      const tone = maxZ >= 3 ? 'good' : maxZ >= 1 ? 'warn' : 'neut';
-      if (pill.dataset.tone !== tone) pill.dataset.tone = tone;
-    }
   }
 
   function buildScenarioNowHtml(tab, sc) {
