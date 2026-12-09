@@ -313,6 +313,48 @@ main { max-width: 1480px; margin: 0 auto; padding: 16px clamp(14px, 2.6vw, 28px)
 .dcard-cta { color: var(--seq-1); font-weight: 600; }
 .dcard[data-tab="gold"] .dcard-cta { color: var(--series-gold); }
 
+/* ── 仓位地图：三个标的一眼看「观望 / 建仓 / 补仓 / 重仓」 ─────────────── */
+.zone-map {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 12px 14px 10px; margin-bottom: var(--gap);
+}
+.zone-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; margin-bottom: 8px; padding: 0 2px; }
+.zone-head h2 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+.zone-head span { font-size: 11px; color: var(--text-muted); }
+.zone-rows { display: grid; gap: 6px; }
+.zone-row {
+  appearance: none; font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer;
+  display: grid; grid-template-columns: 150px minmax(220px, 1.05fr) 76px minmax(0, 1.5fr);
+  grid-template-areas: "name ladder zone next";
+  align-items: center; gap: 6px 12px; padding: 8px 10px;
+  background: var(--surface-2); border: 1px solid transparent; border-radius: 9px;
+  transition: border-color .15s;
+}
+.zone-row:hover, .zone-row:focus-visible { border-color: var(--border-strong); outline: none; }
+.zr-name { grid-area: name; display: flex; flex-direction: column; min-width: 0; }
+.zr-name b { font-size: 13px; font-weight: 650; }
+.zr-px { font-family: var(--mono); font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zr-ladder { grid-area: ladder; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+.zr-ladder i {
+  font-style: normal; font-size: 11px; text-align: center; padding: 4px 0; border-radius: 5px;
+  background: var(--surface-1); color: var(--text-muted); border: 1px solid var(--border); white-space: nowrap;
+}
+.zr-ladder i[data-on="1"]:nth-child(1) { background: var(--neut-bg); color: var(--text-secondary); border-color: transparent; }
+.zr-ladder i[data-on="1"]:nth-child(2) { background: color-mix(in srgb, var(--good) 20%, var(--surface-1)); color: var(--good); border-color: transparent; }
+.zr-ladder i[data-on="1"]:nth-child(3) { background: color-mix(in srgb, var(--good) 42%, var(--surface-1)); color: var(--text-primary); border-color: transparent; }
+.zr-ladder i[data-on="1"]:nth-child(4) { background: var(--good); color: #fff; border-color: transparent; }
+.zr-ladder i[data-cur="1"] { font-weight: 700; box-shadow: 0 0 0 1.5px var(--text-primary); }
+.zr-zone { grid-area: zone; font-size: 16px; font-weight: 750; letter-spacing: -.02em; white-space: nowrap; color: var(--text-secondary); }
+.zone-row[data-z="1"] .zr-zone, .zone-row[data-z="2"] .zr-zone, .zone-row[data-z="3"] .zr-zone { color: var(--good); }
+.zr-next { grid-area: next; font-size: 11.5px; line-height: 1.45; color: var(--text-secondary); min-width: 0; }
+.zr-next b { color: var(--text-primary); font-weight: 600; }
+.zone-foot { margin: 8px 2px 0; font-size: 11px; line-height: 1.5; color: var(--text-muted); }
+.zone-foot b { color: var(--text-secondary); font-weight: 600; }
+@media (max-width: 860px) {
+  .zone-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name zone" "ladder ladder" "next next"; }
+  .zr-zone { text-align: right; }
+}
+
 /* ── 标签页导航条 ───────────────────────────────────────────────────── */
 .tab-bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -560,6 +602,35 @@ body.show-tables .data-table { display: block; }
 </header>
 
 <main>
+
+  <!-- ══ 仓位地图：一眼看三个标的分别处在 观望 / 建仓 / 补仓 / 重仓 哪一区 ══ -->
+  <section class="zone-map" aria-label="三大标的仓位区间一览">
+    <div class="zone-head">
+      <h2>仓位地图 · 现在该怎么买</h2>
+      <span>由下方三张卡片的信号灯自动判定，点击任一行查看详情</span>
+    </div>
+    <div class="zone-rows">
+      <button type="button" class="zone-row" data-tab="btc" data-z="-1">
+        <span class="zr-name"><b>比特币</b><span class="zr-px" data-f="zm.btc.px">—</span></span>
+        <span class="zr-ladder"><i>观望</i><i>建仓</i><i>补仓</i><i>重仓</i></span>
+        <span class="zr-zone" data-f="zm.btc.zone">读取中</span>
+        <span class="zr-next" data-f="zm.btc.next">等待估值与杠杆数据…</span>
+      </button>
+      <button type="button" class="zone-row" data-tab="gold" data-z="-1">
+        <span class="zr-name"><b>黄金</b><span class="zr-px" data-f="zm.gold.px">—</span></span>
+        <span class="zr-ladder"><i>观望</i><i>建仓</i><i>补仓</i><i>重仓</i></span>
+        <span class="zr-zone" data-f="zm.gold.zone">读取中</span>
+        <span class="zr-next" data-f="zm.gold.next">等待金价与 CFTC 持仓…</span>
+      </button>
+      <button type="button" class="zone-row" data-tab="qqqm" data-z="-1">
+        <span class="zr-name"><b>纳指 QQQM</b><span class="zr-px" data-f="zm.qqqm.px">—</span></span>
+        <span class="zr-ladder"><i>观望</i><i>建仓</i><i>补仓</i><i>重仓</i></span>
+        <span class="zr-zone" data-f="zm.qqqm.zone">读取中</span>
+        <span class="zr-next" data-f="zm.qqqm.next">等待 QQQM 日线与波动率…</span>
+      </button>
+    </div>
+    <p class="zone-foot"><b>观望</b> 只做常规定投 · <b>建仓</b> 价格到位，先上首批小仓（约计划资金 1/4）· <b>补仓</b> 抛压明显出清，加第二批（累计约 1/2）· <b>重仓</b> 信号共振的高赔率区，余下资金分批投入。本页仅为数据可视化，不构成投资建议。</p>
+  </section>
 
   <!-- ══ 首屏核心：三张红绿灯决策总卡（3 秒看懂三个问题） ══ -->
   <section class="hero-grid" aria-label="三大核心决策结论">
@@ -829,7 +900,7 @@ body.show-tables .data-table { display: block; }
         <span class="sc-head-hint">从左到右按见底/触发进度排列，高亮卡片即当前所处场景</span>
         <div class="seg" id="scenarioTab">
           <button type="button" data-sc="btc" class="is-on">① 比特币现货 (4档)</button>
-          <button type="button" data-sc="gold">② 黄金波段 (4档)</button>
+          <button type="button" data-sc="gold">② 黄金波段 (5档)</button>
           <button type="button" data-sc="qqqm">③ 纳指 QQQM (4档)</button>
         </div>
       </div>
@@ -2001,7 +2072,7 @@ body.show-tables .data-table { display: block; }
         ? `合约持仓不降反升、比一年高点还多 ${bcar.vsPeak.toFixed(1)}%（车更重）`
         : `合约杠杆仅清掉 ${drop != null ? drop.toFixed(0) : '—'}%（车还重）`;
       action = `<b>建议：</b>价格与情绪已经很便宜，但${levTxt}，谨防插针扫杠杆；<b>只适合小仓定投现货</b>，重仓等持仓回撤扩大或站稳 20 日线。`;
-    } else if (okN >= 3 || (r1.s === 'ok' && r2.s === 'ok')) {
+    } else if ((r2.s === 'ok' || r2.s === 'mid') && (okN >= 3 || r1.s === 'ok')) {
       scId = 'base'; tone = 'warn'; badge = '筑底中'; verdict = '底部特征显现 · 差右侧确认';
       action = '<b>建议：</b>核心底牌大多到位，可开始左侧分批布局现货，同时跟踪美盘 Coinbase 溢价转正与站上 20 日均线。';
     }
@@ -2089,11 +2160,14 @@ body.show-tables .data-table { display: block; }
 
     let scId = 'wait', tone = 'neut', badge = '观望', verdict = '尚未见底 · 继续观望', action = '金价未深调且投机仓位未出清，继续等待更好位置。';
     if (r1.s === 'ok' && r2.s !== 'no' && r3.s === 'ok' && r4.s !== 'no') {
-      scId = 'bottom'; tone = 'good'; badge = '底部确认'; verdict = '车轻企稳 · 可分批进场';
+      scId = 'bottom'; tone = 'good'; badge = '底部确认'; verdict = '车轻企稳 · 可分批重仓';
       action = '<b>建议：</b>价格跌幅、投机出清与止跌信号共振，可分批布局黄金。';
+    } else if (r1.s === 'ok' && r2.s !== 'no' && r3.s !== 'no') {
+      scId = 'add'; tone = 'warn'; badge = '投机减轻'; verdict = '跌深且车变轻 · 等空头收手';
+      action = `<b>建议：</b>金价已跌深，CFTC 基金车也不再偏重，可以加第二批；重仓等「空头停止加码」转绿${r4.s === 'no' ? `，并站回 20 日线（${gv ? F.usd(gv.ma20, 0) : '—'}）或美元走弱` : ''}。`;
     } else if (r1.s === 'ok' && (r2.s === 'no' || r3.s === 'no')) {
       scId = 'deep'; tone = 'warn'; badge = '深调待清'; verdict = '价格已跌深 · 等投机盘出清';
-      action = `<b>建议：</b>金价回撤已够深，但 CFTC 基金车仍偏重${cm && cm.quad && cm.quad.text === '空头在加码' ? '且上周空头仍在加码' : ''}、尚未站回 20 日线（${gv ? F.usd(gv.ma20, 0) : '—'}），<b>先看戏，等投机盘继续撤退 + 站稳 20 日线再动手</b>。`;
+      action = `<b>建议：</b>金价回撤已够深，可先上<b>首批小仓</b>；但 CFTC 基金车仍偏重${cm && cm.quad && cm.quad.text === '空头在加码' ? '且上周空头仍在加码' : ''}，补仓等投机盘继续撤退、站回 20 日线（${gv ? F.usd(gv.ma20, 0) : '—'}）。`;
     } else if (okN >= 2) {
       scId = 'watch'; tone = 'warn'; badge = '观察区'; verdict = '部分信号到位 · 等右侧企稳';
       action = '<b>建议：</b>持续跟踪每周六凌晨 CFTC 净仓位变化及金价能否站稳 20 日线。';
@@ -2239,7 +2313,7 @@ body.show-tables .data-table { display: block; }
     } else if ((r1.s === 'ok' || okN >= 3) && (r5.s === 'no' || (r4.s === 'no' && !above20))) {
       scId = 'left'; tone = 'warn'; badge = '左侧超卖'; verdict = '跌深恐慌 · 防继续杀估值';
       action = `<b>建议：</b>跌幅与恐慌超卖已经到位，但${r4.s === 'no' ? '美债实际利率仍在抬升且信用债承压，' : ''}昨收尚未站回 20 日线（${qv ? F.usd(qv.ma20, 2) : '—'}），<b>只适合小仓分批定投</b>，重仓等站稳 20 日线或利率见顶。`;
-    } else if (okN >= 2 || r1.s === 'ok') {
+    } else if (r1.s === 'ok' || (r1.s === 'mid' && okN >= 2)) {
       scId = 'base'; tone = 'warn'; badge = '筑底中'; verdict = '底部特征显现 · 差右侧确认';
       action = `<b>建议：</b>核心抛压已大部分释放，可开始左侧分批布局 QQQM，重仓加码看收盘站稳 20 日线（${qv ? F.usd(qv.ma20, 2) : '—'}）与实际利率回落。`;
     }
@@ -2267,22 +2341,22 @@ body.show-tables .data-table { display: block; }
       label: '① 比特币',
       items: [
         {
-          id: 'wait', step: '阶段 1/4', badge: '观望', verdict: '尚未见底 · 继续等待', tone: 'neut',
+          id: 'wait', step: '观望区', badge: '观望', verdict: '尚未见底 · 继续等待', tone: 'neut',
           cond: '5 项条件达标 < 3 项，且价格未进入低估区（Mayer > 0.85 且高于 200 周线 5% 以上）。',
           act: '估值与杠杆均未到位，耐心观望，不急于抄底。'
         },
         {
-          id: 'left', step: '阶段 2/4', badge: '左侧低估', verdict: '已入低估区 · 等杠杆出清', tone: 'warn',
+          id: 'left', step: '建仓区', badge: '左侧低估', verdict: '已入低估区 · 等杠杆出清', tone: 'warn',
           cond: '价格已入低估（Mayer ≤ 0.85 或近/破 200 周线）或达标 ≥ 3 项，但合约杠杆尚未出清（持仓较 1 年高点回撤 < 20%）。',
           act: '价格与情绪已便宜，但车还重、谨防插针扫杠杆；只适合小仓定投现货，重仓等持仓回撤扩大或站稳 20 日线。'
         },
         {
-          id: 'base', step: '阶段 3/4', badge: '筑底中', verdict: '底部特征显现 · 差右侧确认', tone: 'warn',
-          cond: '达标 ≥ 3 项且杠杆至少部分出清（回撤 ≥ 20%），或「价格够便宜 + 杠杆清干净（回撤 ≥ 27%）」同时绿灯（但未满 4 项共振）。',
+          id: 'base', step: '补仓区', badge: '筑底中', verdict: '底部特征显现 · 差右侧确认', tone: 'warn',
+          cond: '杠杆至少部分出清（持仓较峰值回撤 ≥ 20%），且「价格够便宜」绿灯或达标 ≥ 3 项（但未满 4 项共振）。',
           act: '核心底牌大多到位，可开始左侧分批布局现货，同时跟踪美盘 Coinbase 溢价转正与收盘站上 20 日线。'
         },
         {
-          id: 'bottom', step: '阶段 4/4', badge: '真底共振', verdict: '高赔率大底 · 可分批重仓', tone: 'good',
+          id: 'bottom', step: '重仓区', badge: '真底共振', verdict: '高赔率大底 · 可分批重仓', tone: 'good',
           cond: '5 项条件达标 ≥ 4 项，且必须满足「价格够便宜（绿灯）」+「杠杆非未出清（回撤 ≥ 20%）」。',
           act: '估值、杠杆出清与恐慌情绪形成共振，可按计划分批重仓现货；右侧确认看站稳 20 日均线。'
         }
@@ -2299,22 +2373,27 @@ body.show-tables .data-table { display: block; }
       label: '② 黄金',
       items: [
         {
-          id: 'wait', step: '阶段 1/4', badge: '观望', verdict: '尚未见底 · 继续观望', tone: 'neut',
+          id: 'wait', step: '观望区', badge: '观望', verdict: '尚未见底 · 继续观望', tone: 'neut',
           cond: '4 项条件达标 < 2 项，且价格未深调（回撤未达 −15% 且在 200 日线上方）。',
           act: '金价未深调且投机仓位未出清，继续等待更好位置。'
         },
         {
-          id: 'watch', step: '阶段 2/4', badge: '观察区', verdict: '部分信号到位 · 等右侧企稳', tone: 'warn',
+          id: 'watch', step: '观望区', badge: '观察区', verdict: '部分信号到位 · 等右侧企稳', tone: 'warn',
           cond: '4 项条件达标 ≥ 2 项，但尚未形成深调或完整共振。',
           act: '持续跟踪每周六凌晨 CFTC 净仓位变化及金价能否站稳 20 日线。'
         },
         {
-          id: 'deep', step: '阶段 3/4', badge: '深调待清', verdict: '价格已跌深 · 等投机盘出清', tone: 'warn',
+          id: 'deep', step: '建仓区', badge: '深调待清', verdict: '价格已跌深 · 等投机盘出清', tone: 'warn',
           cond: '价格已跌够深（较 1 年高点回撤 ≥ 15% 或破 200 日线），但 CFTC 基金车仍偏重或空头仍在加码。',
-          act: '先看戏，等投机盘继续撤退 + 站稳 20 日线再动手。'
+          act: '可先上首批小仓；补仓等投机盘继续撤退、站回 20 日线。'
         },
         {
-          id: 'bottom', step: '阶段 4/4', badge: '底部确认', verdict: '车轻企稳 · 可分批进场', tone: 'good',
+          id: 'add', step: '补仓区', badge: '投机减轻', verdict: '跌深且车变轻 · 等空头收手', tone: 'warn',
+          cond: '价格跌够深（绿）+ 基金车非偏重（绿/黄）+ 空头未再加码（绿/黄），但尚未凑齐重仓区的全部条件。',
+          act: '可加第二批；重仓等「空头停止加码」转绿，且站回 20 日线或美元走弱。'
+        },
+        {
+          id: 'bottom', step: '重仓区', badge: '底部确认', verdict: '车轻企稳 · 可分批重仓', tone: 'good',
           cond: '价格跌够深（绿）+ 基金车非偏重（绿/黄）+ 空头停止加码（绿）+ 20 日线/美元顺风非全逆（绿/黄）。',
           act: '价格跌幅、投机出清与止跌信号共振，可分批布局黄金。'
         }
@@ -2330,22 +2409,22 @@ body.show-tables .data-table { display: block; }
       label: '③ 纳指 QQQM',
       items: [
         {
-          id: 'wait', step: '阶段 1/4', badge: '观望', verdict: '尚未见底 · 继续等待', tone: 'neut',
-          cond: '5 项条件达标 < 2 项，且价格尚未深调（未破 200 日线且距 1 年高点回撤 > −15%）。',
+          id: 'wait', step: '观望区', badge: '观望', verdict: '尚未见底 · 继续等待', tone: 'neut',
+          cond: '价格尚未深调（未破 200 日线且距 1 年高点回撤 > −15%），且未出现「回撤 ≥ 10% + 达标 ≥ 2 项」。',
           act: '估值跌幅与恐慌均未到位，保持常规节奏，不急于抄底。'
         },
         {
-          id: 'left', step: '阶段 2/4', badge: '左侧超卖', verdict: '跌深恐慌 · 防继续杀估值', tone: 'warn',
+          id: 'left', step: '建仓区', badge: '左侧超卖', verdict: '跌深恐慌 · 防继续杀估值', tone: 'warn',
           cond: '价格已跌深或达标 ≥ 3 项，但右侧尚未止跌（第 5 项红灯），或利率与信用双双承压（第 4 项红灯）且昨收仍在 20 日线下方。',
           act: '跌幅与超卖特征已现，但利率/信用压力未解除且未站回 20 日线，只适合小仓分批定投，重仓等站稳 20 日线或利率见顶。'
         },
         {
-          id: 'base', step: '阶段 3/4', badge: '筑底中', verdict: '底部特征显现 · 差右侧确认', tone: 'warn',
-          cond: '达标 ≥ 2 项或价格已跌深，且不再处于单边杀估值/杀信用状态，但尚未凑齐 4 项以上完整共振。',
+          id: 'base', step: '补仓区', badge: '筑底中', verdict: '底部特征显现 · 差右侧确认', tone: 'warn',
+          cond: '价格已跌深（或回撤 ≥ 10% 且达标 ≥ 2 项），且不再处于单边杀估值/杀信用状态，但尚未凑齐 4 项以上完整共振。',
           act: '核心抛压已大部分释放，可开始左侧分批布局 QQQM，重仓加码看收盘站稳 20 日均线与实际利率回落。'
         },
         {
-          id: 'bottom', step: '阶段 4/4', badge: '底部确认', verdict: '高赔率买点 · 可分批重仓', tone: 'good',
+          id: 'bottom', step: '重仓区', badge: '底部确认', verdict: '高赔率买点 · 可分批重仓', tone: 'good',
           cond: '5 项条件达标 ≥ 4 项，且必须满足「价格跌够深（绿灯）」+「利率信用非红灯」+「右侧止跌非红灯」。',
           act: '跌深、恐慌超卖与宏观/右侧止跌形成共振，可按计划分批重仓布局 QQQM。'
         }
@@ -2360,6 +2439,81 @@ body.show-tables .data-table { display: block; }
     }
   };
 
+  /* ══════════════════════════════════════════════════════════════
+     仓位地图：把三张卡的场景统一映射成「观望 / 建仓 / 补仓 / 重仓」
+     ══════════════════════════════════════════════════════════════ */
+  const ZONE_NAMES = ['观望', '建仓', '补仓', '重仓'];
+  const ZONE_OF = {
+    btc:  { wait: 0, left: 1, base: 2, bottom: 3 },
+    gold: { wait: 0, watch: 0, deep: 1, add: 2, bottom: 3 },
+    qqqm: { wait: 0, left: 1, base: 2, bottom: 3 }
+  };
+  function zoneIdx(tab, sc) {
+    const m = ZONE_OF[tab];
+    return (sc && m && m[sc.id] != null) ? m[sc.id] : -1;
+  }
+
+  function zoneNextHtml(tab, sc, z) {
+    if (!sc) return '';
+    const rows = sc.rows || [];
+    const st = i => (rows[i] ? rows[i].s : 'wait');
+    if (z === 3) return '<b>已到最高档</b>：信号共振，按计划把余下资金分批投入';
+    if (tab === 'btc') {
+      const v = S.btcVal;
+      const levTxt = (sc.vsPeak != null && sc.vsPeak > 0) ? `反增 ${sc.vsPeak.toFixed(1)}%` : (sc.drop != null ? `${sc.drop.toFixed(1)}%` : '读取中');
+      if (z === 0) return `<b>→ 建仓：</b>Mayer ≤ 0.85（现 ${sc.mayer != null ? sc.mayer.toFixed(2) : '—'}）或跌到 200 周线附近（${v && v.ma200w ? F.usd(v.ma200w * 1.05, 0) : '—'} 以下）`;
+      if (z === 1) return `<b>→ 补仓：</b>合约杠杆从峰值洗掉 ≥20%（现 ${levTxt}）${st(0) !== 'ok' ? '，且价格够便宜' : ''}`;
+      return `<b>→ 重仓：</b>绿灯 ≥4/5（现 ${sc.okN}/5）；最快的路径是杠杆洗到 ≥27%（现 ${levTxt}）`;
+    }
+    if (tab === 'gold') {
+      const gv = S.goldVal, cm = sc.cm;
+      if (z === 0) return `<b>→ 建仓：</b>较 1 年高点回撤 ≥15%（现 ${sc.ddLive != null ? F.pct(sc.ddLive, 1) : '—'}）或跌破 200 日线（${gv ? F.usd(gv.ma200, 0) : '—'}）`;
+      if (z === 1) return `<b>→ 补仓：</b>CFTC 基金净多占比降到 ≤24%（现 ${cm && isFinite(cm.share) ? cm.share.toFixed(0) + '%' : '—'}），且空头不再加码${cm && cm.quad ? `（上周：${cm.quad.text}）` : ''}`;
+      return `<b>→ 重仓：</b>「空头停止加码」转绿${cm && cm.quad ? `（上周：${cm.quad.text}）` : ''}，且站回 20 日线（${gv ? F.usd(gv.ma20, 0) : '—'}）或美元走弱`;
+    }
+    const qv = S.qqqmVal;
+    if (z === 0) return `<b>→ 建仓：</b>较 1 年高点回撤 ≥15%（现 ${sc.ddLive != null ? F.pct(sc.ddLive, 1) : '—'}）或跌破 200 日线（${qv ? F.usd(qv.ma200, 2) : '—'}）`;
+    if (z === 1) return `<b>→ 补仓：</b>收盘站回 20 日线（${sc.ma20 ? F.usd(sc.ma20, 2) : '—'}）${st(3) === 'no' ? '，或实际利率回落 / 高收益债企稳' : ''}`;
+    return `<b>→ 重仓：</b>绿灯 ≥4/5（现 ${sc.okN}/5），且利率信用、右侧止跌都不是红灯`;
+  }
+
+  function renderZoneMap() {
+    const pxOf = {
+      btc:  () => (S.btc ? { p: S.btc.last, d: S.btc.changePct, dec: 0 } : null),
+      gold: () => (S.gold && S.gold.last > 0 ? { p: S.gold.last, d: S.gold.changePct, dec: 0 } : null),
+      qqqm: () => (S.qqqmQ && S.qqqmQ.last > 0 ? { p: S.qqqmQ.last, d: S.qqqmQ.changePct, dec: 2 } : null)
+    };
+    let maxZ = -1;
+    ['btc', 'gold', 'qqqm'].forEach(tab => {
+      const sc = S.sc[tab], z = zoneIdx(tab, sc);
+      const row = document.querySelector(`.zone-row[data-tab="${tab}"]`);
+      const q = pxOf[tab]();
+      if (q) set(`zm.${tab}.px`, `${F.usd(q.p, q.dec)}${isFinite(q.d) ? ` · 24h ${F.pct(q.d, 1)}` : ''}`);
+      if (!row || z < 0) return;
+      maxZ = Math.max(maxZ, z);
+      if (row.dataset.z !== String(z)) {
+        row.dataset.z = String(z);
+        row.querySelectorAll('.zr-ladder i').forEach((el, i) => {
+          el.dataset.on = i <= z ? '1' : '0';
+          el.dataset.cur = i === z ? '1' : '0';
+        });
+      }
+      set(`zm.${tab}.zone`, `${ZONE_NAMES[z]}区`);
+      const nx = fld(`zm.${tab}.next`), nh = zoneNextHtml(tab, sc, z);
+      if (nx && nx.dataset.h !== nh) { nx.dataset.h = nh; nx.innerHTML = nh; }
+      set(`dc.${tab}.badge`, `${ZONE_NAMES[z]}区 · ${sc.badge}`);
+    });
+    const pill = $('#scSumPill');
+    if (pill && maxZ >= 0) {
+      const lab = { btc: '比特币', gold: '黄金', qqqm: 'QQQM' };
+      const txt = ['btc', 'gold', 'qqqm'].filter(t => zoneIdx(t, S.sc[t]) >= 0)
+        .map(t => `${lab[t]} ${ZONE_NAMES[zoneIdx(t, S.sc[t])]}`).join(' · ');
+      if (pill.textContent !== txt) pill.textContent = txt;
+      const tone = maxZ >= 3 ? 'good' : maxZ >= 1 ? 'warn' : 'neut';
+      if (pill.dataset.tone !== tone) pill.dataset.tone = tone;
+    }
+  }
+
   function buildScenarioNowHtml(tab, sc) {
     if (!sc) return '正在读取实时数据以定位当前场景…';
     if (tab === 'btc') {
@@ -2373,60 +2527,58 @@ body.show-tables .data-table { display: block; }
         const oiTxt = newHigh
           ? `但合约持仓不降反升，比 1 年高点还多 <b>${sc.vsPeak.toFixed(1)}%</b>（创新高，杠杆车更重）`
           : `但合约持仓较 1 年高点仅回撤 <b>${dropTxt}</b>（低于 20% 红线，杠杆车仍偏重）`;
-        return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>——5 项中已有 <b>${sc.okN}/5</b> 项绿灯，${oiTxt}。<br>` +
-          `<b>→ 进入第 3 档「筑底中」：</b>合约持仓回撤扩大至 <b>≥20%</b>${need20}，且保持 ≥3 项绿灯。<br>` +
-          `<b>→ 进入第 4 档「真底共振」：</b>持仓回撤 <b>≥20%</b> 且绿灯达 <b>≥4/5</b>（回撤到 ≥27% 会直接点亮第 2 项绿灯，或由「美盘接盘 & 止跌」补齐）。未绿项：${notOk}。`;
+        return `当前位置：<b>${ZONE_NAMES[zoneIdx('btc', sc)] || ''}区 · 第 ${idx}/4 档「${sc.badge}」</b>——5 项中已有 <b>${sc.okN}/5</b> 项绿灯，${oiTxt}。<br>` +
+          `<b>→ 进入补仓区（第 3 档「筑底中」）：</b>合约持仓回撤扩大至 <b>≥20%</b>${need20}，且保持 ≥3 项绿灯。<br>` +
+          `<b>→ 进入重仓区（第 4 档「真底共振」）：</b>持仓回撤 <b>≥20%</b> 且绿灯达 <b>≥4/5</b>（回撤到 ≥27% 会直接点亮第 2 项绿灯，或由「美盘接盘 & 止跌」补齐）。未绿项：${notOk}。`;
       }
       if (sc.id === 'wait') {
-        return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>——仅 <b>${sc.okN}/5</b> 项绿灯${sc.mayer != null ? `（Mayer ${sc.mayer.toFixed(2)}×）` : ''}。<br>` +
+        return `当前位置：<b>${ZONE_NAMES[zoneIdx('btc', sc)] || ''}区 · 第 ${idx}/4 档「${sc.badge}」</b>——仅 <b>${sc.okN}/5</b> 项绿灯${sc.mayer != null ? `（Mayer ${sc.mayer.toFixed(2)}×）` : ''}。<br>` +
           `<b>→ 下一档触发：</b>价格跌入低估区（Mayer ≤ 0.85 或近 200 周线）或绿灯达 ≥3 项，将根据杠杆出清度进入「左侧低估」或「筑底中」。`;
       }
       if (sc.id === 'base') {
-        return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>——已有 <b>${sc.okN}/5</b> 项绿灯、杠杆已至少部分出清（回撤 ${dropTxt}）。<br>` +
-          `<b>→ 进入第 4 档「真底共振」：</b>需绿灯增至 <b>≥4/5</b> 且保持「价格够便宜」绿灯、杠杆回撤 ≥20%。当前未绿项：${notOk}。`;
+        return `当前位置：<b>${ZONE_NAMES[zoneIdx('btc', sc)] || ''}区 · 第 ${idx}/4 档「${sc.badge}」</b>——已有 <b>${sc.okN}/5</b> 项绿灯、杠杆已至少部分出清（回撤 ${dropTxt}）。<br>` +
+          `<b>→ 进入重仓区（第 4 档「真底共振」）：</b>需绿灯增至 <b>≥4/5</b> 且保持「价格够便宜」绿灯、杠杆回撤 ≥20%。当前未绿项：${notOk}。`;
       }
-      return `当前位置：<b>第 4/4 档「${sc.badge}」</b>（已达最高买点档位，<b>${sc.okN}/5</b> 项绿灯，杠杆回撤 ${dropTxt}）。可按计划分批重仓现货，右侧跟踪站稳 20 日线。`;
+      return `当前位置：<b>重仓区 · 第 4/4 档「${sc.badge}」</b>（已达最高买点档位，<b>${sc.okN}/5</b> 项绿灯，杠杆回撤 ${dropTxt}）。可按计划分批重仓现货，右侧跟踪站稳 20 日线。`;
     }
     if (tab === 'gold') {
-      const idxMap = { wait: 1, watch: 2, deep: 3, bottom: 4 };
+      const idxMap = { wait: 1, watch: 2, deep: 3, add: 4, bottom: 5 };
       const idx = idxMap[sc.id] || 1;
       const notOk = (sc.rows || []).filter(r => r.s !== 'ok').map(r => r.t).join('、') || '无';
       if (sc.id === 'deep') {
-        return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>——价格跌幅已到位（${sc.ddLive != null ? F.pct(sc.ddLive, 1) : '—'}），当前 <b>${sc.okN}/4</b> 项绿灯。<br>` +
-          `<b>→ 进入第 4 档「底部确认」：</b>需 CFTC 基金投机仓位降至「偏轻/轻」（占比 ≤24%）、空头停止加码（绿灯），且 20 日线与美元顺风至少满足其一。当前未绿项：${notOk}。`;
+        return `当前位置：<b>建仓区 · 第 ${idx}/5 档「${sc.badge}」</b>——价格跌幅已到位（${sc.ddLive != null ? F.pct(sc.ddLive, 1) : '—'}），当前 <b>${sc.okN}/4</b> 项绿灯。<br>` +
+          `<b>→ 进入补仓区：</b>CFTC 基金投机仓位降到「偏轻/轻」（占比 ≤24%），且上周空头没有继续加码。<br>` +
+          `<b>→ 进入重仓区：</b>再加上空头停止加码转绿，且 20 日线与美元顺风至少满足其一。当前未绿项：${notOk}。`;
+      }
+      if (sc.id === 'add') {
+        return `当前位置：<b>补仓区 · 第 ${idx}/5 档「${sc.badge}」</b>——价格已跌深、投机车不再偏重（<b>${sc.okN}/4</b> 项绿灯）。<br>` +
+          `<b>→ 进入重仓区：</b>「空头停止加码」转绿（新资金买入或多头割肉），且 20 日线与美元顺风至少满足其一。当前未绿项：${notOk}。`;
       }
       if (sc.id === 'bottom') {
-        return `当前位置：<b>第 4/4 档「${sc.badge}」</b>——价格跌幅、投机出清与止跌信号已共振，可分批布局黄金。`;
+        return `当前位置：<b>重仓区 · 第 5/5 档「${sc.badge}」</b>——价格跌幅、投机出清与止跌信号已共振，可分批重仓黄金。`;
       }
-      return `当前位置：<b>第 ${idx}/4 档「${sc.badge}」</b>（<b>${sc.okN}/4</b> 项绿灯）。未绿项：${notOk}；等价格跌够深且投机盘出清、止跌企稳进入第 4 档。`;
+      return `当前位置：<b>观望区 · 第 ${idx}/5 档「${sc.badge}」</b>（<b>${sc.okN}/4</b> 项绿灯）。未绿项：${notOk}；价格较 1 年高点回撤 ≥15% 或跌破 200 日线即进入建仓区。`;
     }
     const qIdxMap = { wait: 1, left: 2, base: 3, bottom: 4 };
     const qIdx = qIdxMap[sc.id] || 1;
     const qNotOk = (sc.rows || []).filter(r => r.s !== 'ok').map(r => r.t).join('、') || '无';
     if (sc.id === 'left') {
-      return `当前位置：<b>第 ${qIdx}/4 档「${sc.badge}」</b>——5 项中已有 <b>${sc.okN}/5</b> 项绿灯（回撤 ${sc.ddLive != null ? F.pct(sc.ddLive, 1) : '—'}），但${sc.rows && sc.rows[3] && sc.rows[3].s === 'no' ? '10Y 实际利率与信用债仍在施压且' : ''}昨收未站回 20 日线（${sc.ma20 ? F.usd(sc.ma20, 2) : '—'}）。<br>` +
-        `<b>→ 进入第 3 档「筑底中」：</b>昨收站上 20 日线，或实际利率回落 / 高收益债 HYG 企稳。<br>` +
-        `<b>→ 进入第 4 档「底部确认」：</b>满足上述缓解条件且绿灯达 <b>≥4/5</b>。当前未绿项：${qNotOk}。`;
+      return `当前位置：<b>${ZONE_NAMES[zoneIdx('qqqm', sc)] || ''}区 · 第 ${qIdx}/4 档「${sc.badge}」</b>——5 项中已有 <b>${sc.okN}/5</b> 项绿灯（回撤 ${sc.ddLive != null ? F.pct(sc.ddLive, 1) : '—'}），但${sc.rows && sc.rows[3] && sc.rows[3].s === 'no' ? '10Y 实际利率与信用债仍在施压且' : ''}昨收未站回 20 日线（${sc.ma20 ? F.usd(sc.ma20, 2) : '—'}）。<br>` +
+        `<b>→ 进入补仓区（第 3 档「筑底中」）：</b>昨收站上 20 日线，或实际利率回落 / 高收益债 HYG 企稳。<br>` +
+        `<b>→ 进入重仓区（第 4 档「底部确认」）：</b>满足上述缓解条件且绿灯达 <b>≥4/5</b>。当前未绿项：${qNotOk}。`;
     }
     if (sc.id === 'bottom') {
-      return `当前位置：<b>第 4/4 档「${sc.badge}」</b>——跌深、恐慌超卖与右侧/宏观止压已共振（<b>${sc.okN}/5</b> 项绿灯），可按计划分批重仓 QQQM。`;
+      return `当前位置：<b>重仓区 · 第 4/4 档「${sc.badge}」</b>——跌深、恐慌超卖与右侧/宏观止压已共振（<b>${sc.okN}/5</b> 项绿灯），可按计划分批重仓 QQQM。`;
     }
     if (sc.id === 'base') {
-      return `当前位置：<b>第 ${qIdx}/4 档「${sc.badge}」</b>——已有 <b>${sc.okN}/5</b> 项绿灯。<br>` +
-        `<b>→ 进入第 4 档「底部确认」：</b>需绿灯达 <b>≥4/5</b> 且保持价格跌够深绿灯、利率信用与右侧止跌均非红灯。当前未绿项：${qNotOk}。`;
+      return `当前位置：<b>${ZONE_NAMES[zoneIdx('qqqm', sc)] || ''}区 · 第 ${qIdx}/4 档「${sc.badge}」</b>——已有 <b>${sc.okN}/5</b> 项绿灯。<br>` +
+        `<b>→ 进入重仓区（第 4 档「底部确认」）：</b>需绿灯达 <b>≥4/5</b> 且保持价格跌够深绿灯、利率信用与右侧止跌均非红灯。当前未绿项：${qNotOk}。`;
     }
-    return `当前位置：<b>第 ${qIdx}/4 档「${sc.badge}」</b>（<b>${sc.okN}/5</b> 项绿灯）。价格未破 200 日线且未深度回调，继续耐心等待。`;
+    return `当前位置：<b>${ZONE_NAMES[zoneIdx('qqqm', sc)] || ''}区 · 第 ${qIdx}/4 档「${sc.badge}」</b>（<b>${sc.okN}/5</b> 项绿灯）。价格未破 200 日线且未深度回调，继续耐心等待。`;
   }
 
   function syncScenarioUI() {
-    const btcSc = S.sc.btc;
-    const pill = $('#scSumPill');
-    if (btcSc && pill) {
-      const idxMap = { wait: 1, left: 2, base: 3, bottom: 4 };
-      const txt = `① 比特币：第 ${idxMap[btcSc.id] || 1}/4 档 · ${btcSc.badge}`;
-      if (pill.textContent !== txt) pill.textContent = txt;
-      if (pill.dataset.tone !== btcSc.tone) pill.dataset.tone = btcSc.tone;
-    }
+    renderZoneMap();
     const drawer = $('#scenarioDrawer');
     if (drawer && drawer.open) renderScenarioDrawer(false);
   }
@@ -3133,6 +3285,7 @@ body.show-tables .data-table { display: block; }
 
     $$('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab, false)));
     $$('.dcard').forEach(c => c.addEventListener('click', () => switchTab(c.dataset.tab, true)));
+    $$('.zone-row').forEach(r => r.addEventListener('click', () => switchTab(r.dataset.tab, true)));
 
     $$('#rangeCtl button').forEach(b => b.addEventListener('click', () => {
       $$('#rangeCtl button').forEach(x => x.classList.toggle('is-on', x === b));
