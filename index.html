@@ -364,7 +364,7 @@ main { max-width: 1480px; margin: 0 auto; padding: 16px clamp(14px, 2.6vw, 28px)
   font-size: 12px; line-height: 1.5; color: var(--text-secondary);
   border-top: 1px dashed var(--border); padding-top: 8px; min-height: 2.9em;
 }
-.zt-next .k { color: var(--text-muted); margin-right: 4px; }
+.zt-next .k { color: var(--text-muted); margin-right: 2px; }
 .zt-next .k b { color: var(--text-primary); font-weight: 650; }
 .zt-next .c { color: var(--text-primary); }
 .zt-next .n { font-family: var(--mono); font-size: 11.5px; color: var(--warn); margin-left: 3px; white-space: nowrap; }
@@ -2504,7 +2504,8 @@ body.show-tables .data-table { display: block; }
     const px = (S.qqqmQ && S.qqqmQ.last > 0) ? S.qqqmQ.last : (qv ? qv.last.c : null);
     if (z === 0) return { join: '或', items: [{ c: '回撤 ≥15%', n: `现 ${sc.ddLive != null ? F.pct(sc.ddLive, 1) : '—'}` }, { c: '跌破 200 日线', n: qv ? F.usd(qv.ma200, 2) : '' }] };
     if (z === 1) {
-      const gap = (px && sc.ma20) ? `差 ${F.pct((sc.ma20 / px - 1) * 100, 1)}` : '';
+      const gapPct = (px && sc.ma20) ? (sc.ma20 / px - 1) * 100 : null;
+      const gap = gapPct == null ? '' : gapPct > 0 ? `需涨 ${gapPct.toFixed(1)}%` : '已站上，待收盘确认';
       const it = [{ c: `收盘站回 20 日线 ${sc.ma20 ? F.usd(sc.ma20, 2) : ''}`, n: gap }];
       if (st(3) === 'no') it.push({ c: '实际利率回落 / 高收益债企稳', n: '' });
       return { join: '或', items: it };
@@ -2517,7 +2518,7 @@ body.show-tables .data-table { display: block; }
     if (z === 3) return '<span class="k"><b>已到最高档</b></span><span class="c">信号共振，余下资金按计划分批投入</span>';
     const p = zoneNextParts(tab, sc, z);
     const items = p.items.map(it => `<span class="c">${it.c}</span>${it.n ? `<span class="n">${it.n}</span>` : ''}`);
-    return `<span class="k">下一步 → <b>${ZONE_NAMES[z + 1]}</b></span>` + items.join(`<span class="j">${p.join}</span>`);
+    return `<span class="k">进入<b>${ZONE_NAMES[z + 1]}区</b>需：</span>` + items.join(`<span class="j">${p.join}</span>`);
   }
 
   function renderZoneMap() {
