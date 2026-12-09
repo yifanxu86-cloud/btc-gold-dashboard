@@ -2453,6 +2453,11 @@ body.show-tables .data-table { display: block; }
     const m = ZONE_OF[tab];
     return (sc && m && m[sc.id] != null) ? m[sc.id] : -1;
   }
+  /* 第一项（价格位置）还没读到数据时不下结论，避免数据缺失被误显示成「观望」 */
+  function zoneReady(tab) {
+    const sc = S.sc[tab];
+    return (sc && sc.rows && sc.rows.length && sc.rows[0].s !== 'wait') ? zoneIdx(tab, sc) : -1;
+  }
 
   function zoneNextHtml(tab, sc, z) {
     if (!sc) return '';
@@ -2486,7 +2491,7 @@ body.show-tables .data-table { display: block; }
     };
     let maxZ = -1;
     ['btc', 'gold', 'qqqm'].forEach(tab => {
-      const sc = S.sc[tab], z = zoneIdx(tab, sc);
+      const sc = S.sc[tab], z = zoneReady(tab);
       const row = document.querySelector(`.zone-row[data-tab="${tab}"]`);
       const q = pxOf[tab]();
       if (q) set(`zm.${tab}.px`, `${F.usd(q.p, q.dec)}${isFinite(q.d) ? ` · ${tab === 'qqqm' ? '今日' : '24h'} ${F.pct(q.d, 1)}` : ''}`);
@@ -2507,8 +2512,8 @@ body.show-tables .data-table { display: block; }
     const pill = $('#scSumPill');
     if (pill && maxZ >= 0) {
       const lab = { btc: '比特币', gold: '黄金', qqqm: 'QQQM' };
-      const txt = ['btc', 'gold', 'qqqm'].filter(t => zoneIdx(t, S.sc[t]) >= 0)
-        .map(t => `${lab[t]} ${ZONE_NAMES[zoneIdx(t, S.sc[t])]}`).join(' · ');
+      const txt = ['btc', 'gold', 'qqqm'].filter(t => zoneReady(t) >= 0)
+        .map(t => `${lab[t]} ${ZONE_NAMES[zoneReady(t)]}`).join(' · ');
       if (pill.textContent !== txt) pill.textContent = txt;
       const tone = maxZ >= 3 ? 'good' : maxZ >= 1 ? 'warn' : 'neut';
       if (pill.dataset.tone !== tone) pill.dataset.tone = tone;
