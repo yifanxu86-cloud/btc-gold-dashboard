@@ -314,46 +314,61 @@ main { max-width: 1480px; margin: 0 auto; padding: 16px clamp(14px, 2.6vw, 28px)
 .dcard[data-tab="gold"] .dcard-cta { color: var(--series-gold); }
 
 /* ── 仓位地图：三个标的一眼看「观望 / 建仓 / 补仓 / 重仓」 ─────────────── */
-.zone-map {
-  background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius);
-  box-shadow: var(--shadow); padding: 12px 14px 10px; margin-bottom: var(--gap);
-}
-.zone-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; margin-bottom: 8px; padding: 0 2px; }
-.zone-head h2 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
-.zone-head span { font-size: 11px; color: var(--text-muted); }
-.zone-rows { display: grid; gap: 6px; }
-.zone-row {
+.zone-map { margin-bottom: 18px; }
+.zone-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 14px; flex-wrap: wrap; margin: 0 2px 8px; }
+.zone-head h2 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--text-secondary); }
+.zone-legend { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--text-muted); }
+.zone-legend b { color: var(--text-secondary); font-weight: 600; margin-right: 3px; }
+.zone-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+@media (max-width: 1020px) { .zone-rows { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+
+.zone-tile {
+  --z-c: var(--border-strong);
   appearance: none; font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer;
-  display: grid; grid-template-columns: 150px minmax(220px, 1.05fr) 76px minmax(0, 1.5fr);
-  grid-template-areas: "name ladder zone next";
-  align-items: center; gap: 6px 12px; padding: 8px 10px;
-  background: var(--surface-2); border: 1px solid transparent; border-radius: 9px;
-  transition: border-color .15s;
+  display: flex; flex-direction: column; gap: 9px; min-width: 0;
+  background: var(--surface-1); border: 1px solid var(--border); border-left: 4px solid var(--z-c);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px 11px;
+  transition: border-color .15s, box-shadow .15s;
 }
-.zone-row:hover, .zone-row:focus-visible { border-color: var(--border-strong); outline: none; }
-.zr-name { grid-area: name; display: flex; flex-direction: column; min-width: 0; }
-.zr-name b { font-size: 13px; font-weight: 650; }
-.zr-px { font-family: var(--mono); font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.zr-ladder { grid-area: ladder; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
-.zr-ladder i {
-  font-style: normal; font-size: 11px; text-align: center; padding: 4px 0; border-radius: 5px;
-  background: var(--surface-1); color: var(--text-muted); border: 1px solid var(--border); white-space: nowrap;
+.zone-tile:hover, .zone-tile:focus-visible { outline: none; box-shadow: 0 0 0 1.5px var(--border-strong), var(--shadow); }
+.zone-tile[data-z="1"] { --z-c: color-mix(in srgb, var(--good) 45%, var(--surface-1)); }
+.zone-tile[data-z="2"] { --z-c: color-mix(in srgb, var(--good) 72%, var(--surface-1)); }
+.zone-tile[data-z="3"] { --z-c: var(--good); }
+
+.zt-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.zt-id { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.zt-name { font-size: 13px; font-weight: 650; white-space: nowrap; }
+.zt-px { font-family: var(--mono); font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zt-px .up { color: var(--up); } .zt-px .down { color: var(--down); }
+.zt-pill {
+  flex: none; font-size: 13px; font-weight: 700; letter-spacing: -.01em; padding: 3px 11px; border-radius: 999px;
+  background: var(--neut-bg); color: var(--text-secondary); white-space: nowrap;
 }
-.zr-ladder i[data-on="1"]:nth-child(1) { background: var(--neut-bg); color: var(--text-secondary); border-color: transparent; }
-.zr-ladder i[data-on="1"]:nth-child(2) { background: color-mix(in srgb, var(--good) 20%, var(--surface-1)); color: var(--good); border-color: transparent; }
-.zr-ladder i[data-on="1"]:nth-child(3) { background: color-mix(in srgb, var(--good) 42%, var(--surface-1)); color: var(--text-primary); border-color: transparent; }
-.zr-ladder i[data-on="1"]:nth-child(4) { background: var(--good); color: #fff; border-color: transparent; }
-.zr-ladder i[data-cur="1"] { font-weight: 700; box-shadow: 0 0 0 1.5px var(--text-primary); }
-.zr-zone { grid-area: zone; font-size: 16px; font-weight: 750; letter-spacing: -.02em; white-space: nowrap; color: var(--text-secondary); }
-.zone-row[data-z="1"] .zr-zone, .zone-row[data-z="2"] .zr-zone, .zone-row[data-z="3"] .zr-zone { color: var(--good); }
-.zr-next { grid-area: next; font-size: 11.5px; line-height: 1.45; color: var(--text-secondary); min-width: 0; }
-.zr-next b { color: var(--text-primary); font-weight: 600; }
-.zone-foot { margin: 8px 2px 0; font-size: 11px; line-height: 1.5; color: var(--text-muted); }
-.zone-foot b { color: var(--text-secondary); font-weight: 600; }
-@media (max-width: 860px) {
-  .zone-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name zone" "ladder ladder" "next next"; }
-  .zr-zone { text-align: right; }
+.zone-tile[data-z="1"] .zt-pill { background: color-mix(in srgb, var(--good) 13%, transparent); color: var(--good); }
+.zone-tile[data-z="2"] .zt-pill { background: color-mix(in srgb, var(--good) 22%, transparent); color: var(--good); }
+.zone-tile[data-z="3"] .zt-pill { background: var(--good); color: #fff; }
+
+.zt-gauge { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.zt-seg { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.zt-seg i { display: block; height: 7px; border-radius: 4px; background: var(--surface-2); }
+.zt-seg span { font-size: 11px; color: var(--text-muted); text-align: center; white-space: nowrap; }
+.zt-seg[data-on="1"]:nth-child(1) i { background: color-mix(in srgb, var(--good) 20%, var(--surface-2)); }
+.zt-seg[data-on="1"]:nth-child(2) i { background: color-mix(in srgb, var(--good) 45%, var(--surface-2)); }
+.zt-seg[data-on="1"]:nth-child(3) i { background: color-mix(in srgb, var(--good) 72%, var(--surface-2)); }
+.zt-seg[data-on="1"]:nth-child(4) i { background: var(--good); }
+.zt-seg[data-cur="1"] span { color: var(--text-primary); font-weight: 700; }
+.zt-seg[data-cur="1"] span::before { content: "● "; color: var(--good); font-size: 8px; vertical-align: 2px; }
+.zone-tile[data-z="0"] .zt-seg[data-cur="1"] span::before { color: var(--text-muted); }
+
+.zt-next {
+  font-size: 12px; line-height: 1.5; color: var(--text-secondary);
+  border-top: 1px dashed var(--border); padding-top: 8px; min-height: 2.9em;
 }
+.zt-next .k { color: var(--text-muted); margin-right: 4px; }
+.zt-next .k b { color: var(--text-primary); font-weight: 650; }
+.zt-next .c { color: var(--text-primary); }
+.zt-next .n { font-family: var(--mono); font-size: 11.5px; color: var(--warn); margin-left: 3px; white-space: nowrap; }
+.zt-next .j { color: var(--text-muted); margin: 0 4px; }
 
 /* ── 标签页导航条 ───────────────────────────────────────────────────── */
 .tab-bar {
@@ -606,30 +621,35 @@ body.show-tables .data-table { display: block; }
   <!-- ══ 仓位地图：一眼看三个标的分别处在 观望 / 建仓 / 补仓 / 重仓 哪一区 ══ -->
   <section class="zone-map" aria-label="三大标的仓位区间一览">
     <div class="zone-head">
-      <h2>仓位地图 · 现在该怎么买</h2>
-      <span>由下方三张卡片的信号灯自动判定，点击任一行查看详情</span>
+      <h2>仓位地图</h2>
+      <span class="zone-legend"><span><b>建仓</b>首批约 1/4</span><span><b>补仓</b>累计约 1/2</span><span><b>重仓</b>余下分批投入</span></span>
     </div>
     <div class="zone-rows">
-      <button type="button" class="zone-row" data-tab="btc" data-z="-1">
-        <span class="zr-name"><b>比特币</b><span class="zr-px" data-f="zm.btc.px">—</span></span>
-        <span class="zr-ladder"><i>观望</i><i>建仓</i><i>补仓</i><i>重仓</i></span>
-        <span class="zr-zone" data-f="zm.btc.zone">读取中</span>
-        <span class="zr-next" data-f="zm.btc.next">等待估值与杠杆数据…</span>
+      <button type="button" class="zone-tile" data-tab="btc" data-z="-1">
+        <span class="zt-top">
+          <span class="zt-id"><span class="zt-name">比特币</span><span class="zt-px" data-f="zm.btc.px">—</span></span>
+          <span class="zt-pill" data-f="zm.btc.zone">读取中</span>
+        </span>
+        <span class="zt-gauge"><span class="zt-seg"><i></i><span>观望</span></span><span class="zt-seg"><i></i><span>建仓</span></span><span class="zt-seg"><i></i><span>补仓</span></span><span class="zt-seg"><i></i><span>重仓</span></span></span>
+        <span class="zt-next" data-f="zm.btc.next">等待估值与杠杆数据…</span>
       </button>
-      <button type="button" class="zone-row" data-tab="gold" data-z="-1">
-        <span class="zr-name"><b>黄金</b><span class="zr-px" data-f="zm.gold.px">—</span></span>
-        <span class="zr-ladder"><i>观望</i><i>建仓</i><i>补仓</i><i>重仓</i></span>
-        <span class="zr-zone" data-f="zm.gold.zone">读取中</span>
-        <span class="zr-next" data-f="zm.gold.next">等待金价与 CFTC 持仓…</span>
+      <button type="button" class="zone-tile" data-tab="gold" data-z="-1">
+        <span class="zt-top">
+          <span class="zt-id"><span class="zt-name">黄金</span><span class="zt-px" data-f="zm.gold.px">—</span></span>
+          <span class="zt-pill" data-f="zm.gold.zone">读取中</span>
+        </span>
+        <span class="zt-gauge"><span class="zt-seg"><i></i><span>观望</span></span><span class="zt-seg"><i></i><span>建仓</span></span><span class="zt-seg"><i></i><span>补仓</span></span><span class="zt-seg"><i></i><span>重仓</span></span></span>
+        <span class="zt-next" data-f="zm.gold.next">等待金价与 CFTC 持仓…</span>
       </button>
-      <button type="button" class="zone-row" data-tab="qqqm" data-z="-1">
-        <span class="zr-name"><b>纳指 QQQM</b><span class="zr-px" data-f="zm.qqqm.px">—</span></span>
-        <span class="zr-ladder"><i>观望</i><i>建仓</i><i>补仓</i><i>重仓</i></span>
-        <span class="zr-zone" data-f="zm.qqqm.zone">读取中</span>
-        <span class="zr-next" data-f="zm.qqqm.next">等待 QQQM 日线与波动率…</span>
+      <button type="button" class="zone-tile" data-tab="qqqm" data-z="-1">
+        <span class="zt-top">
+          <span class="zt-id"><span class="zt-name">纳指 QQQM</span><span class="zt-px" data-f="zm.qqqm.px">—</span></span>
+          <span class="zt-pill" data-f="zm.qqqm.zone">读取中</span>
+        </span>
+        <span class="zt-gauge"><span class="zt-seg"><i></i><span>观望</span></span><span class="zt-seg"><i></i><span>建仓</span></span><span class="zt-seg"><i></i><span>补仓</span></span><span class="zt-seg"><i></i><span>重仓</span></span></span>
+        <span class="zt-next" data-f="zm.qqqm.next">等待 QQQM 日线与波动率…</span>
       </button>
     </div>
-    <p class="zone-foot"><b>观望</b> 只做常规定投 · <b>建仓</b> 价格到位，先上首批小仓（约计划资金 1/4）· <b>补仓</b> 抛压明显出清，加第二批（累计约 1/2）· <b>重仓</b> 信号共振的高赔率区，余下资金分批投入。本页仅为数据可视化，不构成投资建议。</p>
   </section>
 
   <!-- ══ 首屏核心：三张红绿灯决策总卡（3 秒看懂三个问题） ══ -->
@@ -2459,47 +2479,68 @@ body.show-tables .data-table { display: block; }
     return (sc && sc.rows && sc.rows.length && sc.rows[0].s !== 'wait') ? zoneIdx(tab, sc) : -1;
   }
 
-  function zoneNextHtml(tab, sc, z) {
-    if (!sc) return '';
+  /* 下一区的条件：[{c: 条件, n: 现值}]，join 为条件之间的关系（且 / 或） */
+  function zoneNextParts(tab, sc, z) {
     const rows = sc.rows || [];
     const st = i => (rows[i] ? rows[i].s : 'wait');
-    if (z === 3) return '<b>已到最高档</b>：信号共振，按计划把余下资金分批投入';
     if (tab === 'btc') {
       const v = S.btcVal;
-      const levTxt = (sc.vsPeak != null && sc.vsPeak > 0) ? `反增 ${sc.vsPeak.toFixed(1)}%` : (sc.drop != null ? `${sc.drop.toFixed(1)}%` : '读取中');
-      if (z === 0) return `<b>→ 建仓：</b>Mayer ≤ 0.85（现 ${sc.mayer != null ? sc.mayer.toFixed(2) : '—'}）或跌到 200 周线附近（${v && v.ma200w ? F.usd(v.ma200w * 1.05, 0) : '—'} 以下）`;
-      if (z === 1) return `<b>→ 补仓：</b>合约杠杆从峰值洗掉 ≥20%（现 ${levTxt}）${st(0) !== 'ok' ? '，且价格够便宜' : ''}`;
-      return `<b>→ 重仓：</b>绿灯 ≥4/5（现 ${sc.okN}/5）；最快的路径是杠杆洗到 ≥27%（现 ${levTxt}）`;
+      const lev = (sc.vsPeak != null && sc.vsPeak > 0) ? `反增 ${sc.vsPeak.toFixed(1)}%` : (sc.drop != null ? `现 ${sc.drop.toFixed(1)}%` : '读取中');
+      if (z === 0) return { join: '或', items: [{ c: 'Mayer ≤ 0.85', n: `现 ${sc.mayer != null ? sc.mayer.toFixed(2) : '—'}` }, { c: '跌到 200 周线附近', n: v && v.ma200w ? `${F.usd(v.ma200w * 1.05, 0)} 以下` : '' }] };
+      if (z === 1) {
+        const it = [{ c: '合约杠杆洗掉 ≥20%', n: lev }];
+        if (st(0) !== 'ok') it.push({ c: '价格够便宜', n: sc.mayer != null ? `Mayer ${sc.mayer.toFixed(2)}` : '' });
+        return { join: '且', items: it };
+      }
+      return { join: '且', items: [{ c: '绿灯 ≥4/5', n: `现 ${sc.okN}/5` }, { c: '杠杆洗掉 ≥27% 最快', n: lev }] };
     }
     if (tab === 'gold') {
-      const gv = S.goldVal, cm = sc.cm;
-      if (z === 0) return `<b>→ 建仓：</b>较 1 年高点回撤 ≥15%（现 ${sc.ddLive != null ? F.pct(sc.ddLive, 1) : '—'}）或跌破 200 日线（${gv ? F.usd(gv.ma200, 0) : '—'}）`;
-      if (z === 1) return `<b>→ 补仓：</b>CFTC 基金净多占比降到 ≤24%（现 ${cm && isFinite(cm.share) ? cm.share.toFixed(0) + '%' : '—'}），且空头不再加码${cm && cm.quad ? `（上周：${cm.quad.text}）` : ''}`;
-      return `<b>→ 重仓：</b>「空头停止加码」转绿${cm && cm.quad ? `（上周：${cm.quad.text}）` : ''}，且站回 20 日线（${gv ? F.usd(gv.ma20, 0) : '—'}）或美元走弱`;
+      const gv = S.goldVal, cm = sc.cm, wk = cm && cm.quad ? `上周${cm.quad.text}` : '';
+      if (z === 0) return { join: '或', items: [{ c: '回撤 ≥15%', n: `现 ${sc.ddLive != null ? F.pct(sc.ddLive, 1) : '—'}` }, { c: '跌破 200 日线', n: gv ? F.usd(gv.ma200, 0) : '' }] };
+      if (z === 1) return { join: '且', items: [{ c: '基金净多占比 ≤24%', n: `现 ${cm && isFinite(cm.share) ? cm.share.toFixed(0) + '%' : '—'}` }, { c: '空头不再加码', n: wk }] };
+      return { join: '且', items: [{ c: '空头停止加码', n: wk }, { c: '站上 20 日线或美元走弱', n: gv ? F.usd(gv.ma20, 0) : '' }] };
     }
     const qv = S.qqqmVal;
-    if (z === 0) return `<b>→ 建仓：</b>较 1 年高点回撤 ≥15%（现 ${sc.ddLive != null ? F.pct(sc.ddLive, 1) : '—'}）或跌破 200 日线（${qv ? F.usd(qv.ma200, 2) : '—'}）`;
-    if (z === 1) return `<b>→ 补仓：</b>收盘站回 20 日线（${sc.ma20 ? F.usd(sc.ma20, 2) : '—'}）${st(3) === 'no' ? '，或实际利率回落 / 高收益债企稳' : ''}`;
-    return `<b>→ 重仓：</b>绿灯 ≥4/5（现 ${sc.okN}/5），且利率信用、右侧止跌都不是红灯`;
+    const px = (S.qqqmQ && S.qqqmQ.last > 0) ? S.qqqmQ.last : (qv ? qv.last.c : null);
+    if (z === 0) return { join: '或', items: [{ c: '回撤 ≥15%', n: `现 ${sc.ddLive != null ? F.pct(sc.ddLive, 1) : '—'}` }, { c: '跌破 200 日线', n: qv ? F.usd(qv.ma200, 2) : '' }] };
+    if (z === 1) {
+      const gap = (px && sc.ma20) ? `差 ${F.pct((sc.ma20 / px - 1) * 100, 1)}` : '';
+      const it = [{ c: `收盘站回 20 日线 ${sc.ma20 ? F.usd(sc.ma20, 2) : ''}`, n: gap }];
+      if (st(3) === 'no') it.push({ c: '实际利率回落 / 高收益债企稳', n: '' });
+      return { join: '或', items: it };
+    }
+    return { join: '且', items: [{ c: '绿灯 ≥4/5', n: `现 ${sc.okN}/5` }, { c: '利率信用、右侧止跌非红灯', n: '' }] };
+  }
+
+  function zoneNextHtml(tab, sc, z) {
+    if (!sc) return '';
+    if (z === 3) return '<span class="k"><b>已到最高档</b></span><span class="c">信号共振，余下资金按计划分批投入</span>';
+    const p = zoneNextParts(tab, sc, z);
+    const items = p.items.map(it => `<span class="c">${it.c}</span>${it.n ? `<span class="n">${it.n}</span>` : ''}`);
+    return `<span class="k">下一步 → <b>${ZONE_NAMES[z + 1]}</b></span>` + items.join(`<span class="j">${p.join}</span>`);
   }
 
   function renderZoneMap() {
     const pxOf = {
-      btc:  () => (S.btc ? { p: S.btc.last, d: S.btc.changePct, dec: 0 } : null),
-      gold: () => (S.gold && S.gold.last > 0 ? { p: S.gold.last, d: S.gold.changePct, dec: 0 } : null),
-      qqqm: () => (S.qqqmQ && S.qqqmQ.last > 0 ? { p: S.qqqmQ.last, d: S.qqqmQ.changePct, dec: 2 } : null)
+      btc:  () => (S.btc ? { p: S.btc.last, d: S.btc.changePct, dec: 0, lab: '24h' } : null),
+      gold: () => (S.gold && S.gold.last > 0 ? { p: S.gold.last, d: S.gold.changePct, dec: 0, lab: '24h' } : null),
+      qqqm: () => (S.qqqmQ && S.qqqmQ.last > 0 ? { p: S.qqqmQ.last, d: S.qqqmQ.changePct, dec: 2, lab: '今日' } : null)
     };
     let maxZ = -1;
     ['btc', 'gold', 'qqqm'].forEach(tab => {
       const sc = S.sc[tab], z = zoneReady(tab);
-      const row = document.querySelector(`.zone-row[data-tab="${tab}"]`);
+      const tile = document.querySelector(`.zone-tile[data-tab="${tab}"]`);
       const q = pxOf[tab]();
-      if (q) set(`zm.${tab}.px`, `${F.usd(q.p, q.dec)}${isFinite(q.d) ? ` · ${tab === 'qqqm' ? '今日' : '24h'} ${F.pct(q.d, 1)}` : ''}`);
-      if (!row || z < 0) return;
+      const pxEl = fld(`zm.${tab}.px`);
+      if (q && pxEl) {
+        const h = `${F.usd(q.p, q.dec)}${isFinite(q.d) ? ` <span class="${q.d >= 0 ? 'up' : 'down'}">${F.pct(q.d, 1)}</span>` : ''}`;
+        if (pxEl.dataset.h !== h) { pxEl.dataset.h = h; pxEl.innerHTML = h; }
+      }
+      if (!tile || z < 0) return;
       maxZ = Math.max(maxZ, z);
-      if (row.dataset.z !== String(z)) {
-        row.dataset.z = String(z);
-        row.querySelectorAll('.zr-ladder i').forEach((el, i) => {
+      if (tile.dataset.z !== String(z)) {
+        tile.dataset.z = String(z);
+        tile.querySelectorAll('.zt-seg').forEach((el, i) => {
           el.dataset.on = i <= z ? '1' : '0';
           el.dataset.cur = i === z ? '1' : '0';
         });
@@ -3291,7 +3332,7 @@ body.show-tables .data-table { display: block; }
 
     $$('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab, false)));
     $$('.dcard').forEach(c => c.addEventListener('click', () => switchTab(c.dataset.tab, true)));
-    $$('.zone-row').forEach(r => r.addEventListener('click', () => switchTab(r.dataset.tab, true)));
+    $$('.zone-tile').forEach(r => r.addEventListener('click', () => switchTab(r.dataset.tab, true)));
 
     $$('#rangeCtl button').forEach(b => b.addEventListener('click', () => {
       $$('#rangeCtl button').forEach(x => x.classList.toggle('is-on', x === b));
