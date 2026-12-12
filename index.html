@@ -721,16 +721,8 @@ body.show-tables .data-table { display: block; }
       <figure class="card">
         <figcaption class="cap-row">
           <div>
-            <h3 data-f="sent.title">资金费率走势（日均年化）</h3>
-            <p data-f="sent.sub">看「多空谁挤」：红柱（负费率）常见于底部出清，响应右上 7/30/90 天</p>
-          </div>
-          <div class="cap-controls">
-            <div class="seg" id="sentMetric">
-              <button type="button" data-metric="funding" class="is-on">费率</button>
-              <button type="button" data-metric="fng">恐贪</button>
-              <button type="button" data-metric="vix">恐慌指数</button>
-              <button type="button" data-metric="tlsr">多空比</button>
-            </div>
+            <h3 data-f="sent.title">多空比：散户账户 vs 大户持仓（Binance）</h3>
+            <p data-f="sent.sub">灰带＝历次底部散户多空比区间 1.7–2.5；散户越高越拥挤做多，周期顶时曾低至 0.6</p>
           </div>
         </figcaption>
         <div class="chart" data-chart="sentChart"></div>
@@ -1514,10 +1506,6 @@ body.show-tables .data-table { display: block; }
       return bnFirst('futures', 'futures', 'https://fapi.binance.com', `/futures/data/openInterestHist?symbol=${sym}&period=${period}&limit=${limit}`, 120000)
         .then(({ d, est }) => withEst(d.map(r => ({ t: r.timestamp, coins: num(r.sumOpenInterest), usd: num(r.sumOpenInterestValue) })), est));
     },
-    fundingHistory(sym, limit) {
-      return bnFirst('futures', 'futures', 'https://fapi.binance.com', `/fapi/v1/fundingRate?symbol=${sym}&limit=${limit}`, 300000)
-        .then(({ d, est }) => withEst(d.map(r => ({ t: r.fundingTime, rate: num(r.fundingRate) })), est));
-    },
     topTraderPosition(sym, period, limit) {
       return bnFirst('futures', 'futures', 'https://fapi.binance.com', `/futures/data/topLongShortPositionRatio?symbol=${sym}&period=${period}&limit=${limit}`, 120000)
         .then(({ d, est }) => withEst(d.map(r => ({ t: r.timestamp, ratio: num(r.longShortRatio) })), est));
@@ -1766,7 +1754,7 @@ body.show-tables .data-table { display: block; }
     qqqmQ: null, vxnQ: null, hygQ: null, qqqeQ: null,
     qqqmBars: null, qqqmVal: null, vxnBars: null, tipsBars: null, hygBars: null, qqqeBars: null,
     oiCoins: null, okxCoins: null,
-    fundingRate: null, fundingHist: null, basis: null, dvol: null,
+    fundingRate: null, basis: null, dvol: null,
     fng: null, tlsr: null, hr: null, mvrv: null,
     stableTrad: null, stableUsde: null, stableHist: null, stableDeltaTxt: null,
     chain: null,
@@ -1775,7 +1763,6 @@ body.show-tables .data-table { display: block; }
     /* 图表切换状态 */
     btcValScale: 'log', btcValYears: 0,
     oiLongMetric: 'drop', oiLongYears: 0,
-    sentMetric: 'funding',
     goldTrendMetric: 'price', goldTrendYears: 2,
     cotMetric: 'net', cotYears: 0,
     qqqmTrendMetric: 'price', qqqmTrendYears: 2,
@@ -2691,39 +2678,15 @@ body.show-tables .data-table { display: block; }
 
   function renderSentChart() {
     if (S.activeTab !== 'btc') return;
-    const box = chartBox('sentChart'), m = S.sentMetric, days = S.days;
-    if (m === 'funding') {
-      set('sent.title', '资金费率走势（日均年化）');
-      set('sent.sub', '红柱（负费率）代表空头反付多头利息，常见于底部出清' + (S.fundingHistEst ? '（当前连不上币安，为估算值）' : ''));
-      if (!S.fundingHist || S.fundingHist.length < 3) { Chart.empty(box, '正在加载资金费率…'); return; }
-      const byDay = new Map();
-      S.fundingHist.forEach(x => { const d = Math.floor(x.t / DAY) * DAY; const c = byDay.get(d) || [0, 0]; c[0] += x.rate; c[1]++; byDay.set(d, c); });
-      const pts = Array.from(byDay.entries()).sort((a, b) => a[0] - b[0]).slice(-days).map(([t, [s, c]]) => [t, (s / c) * 3 * 365 * 100]);
-      Chart.bars(box, { points: pts, baseline: 0, seriesName: '日均年化费率', yFormat: v => v.toFixed(0) + '%', tipFormat: v => F.pct(v, 1), xFormat: F.day, tipTitle: fmtYmd });
-    } else if (m === 'fng') {
-      set('sent.title', '恐惧贪婪指数走势');
-      set('sent.sub', '灰色带为极度恐惧区（0–25），常对应恐慌抛售阶段');
-      if (!S.fng || S.fng.length < 2) { Chart.empty(box, '恐贪数据暂不可用'); return; }
-      Chart.line(box, { series: [{ name: '恐贪指数', color: cssVar('--seq-1'), points: S.fng.slice(-days).map(d => [d.t, d.v]) }], band: { from: 0, to: 25 }, baseline: 50, yFormat: v => v.toFixed(0), xFormat: F.day });
-    } else if (m === 'vix') {
-      set('sent.title', '恐慌指数走势');
-      set('sent.sub', '灰色带（≥30）为跨市场极端恐慌区，冲高回落常对应 BTC/黄金流动性底部；虚线 20 为警戒线');
-      if (!S.vixSeries || S.vixSeries.length < 2) { Chart.empty(box, '恐慌指数历史数据暂不可用'); return; }
-      const cut = Date.now() - Math.max(days, 14) * DAY;
-      let pts = S.vixSeries.filter(p => p[0] >= cut);
-      if (S.vix && pts.length && Date.now() - pts[pts.length - 1][0] > 12 * 3600000) pts = pts.concat([[Date.now(), S.vix.last]]);
-      const hiBand = Math.max(40, ...pts.map(p => p[1]) ) * 1.05;
-      Chart.line(box, { series: [{ name: '恐慌指数', color: cssVar('--div-neg'), points: pts }], band: { from: 30, to: hiBand }, baseline: 20, yFormat: v => v.toFixed(0), tipFormat: v => v.toFixed(2), xFormat: F.day, tipTitle: fmtYmd });
-    } else {
-      set('sent.title', '多空比：散户账户 vs 大户持仓（Binance）');
-      set('sent.sub', '灰带＝历次底部散户多空比区间 1.7–2.5；散户越高越拥挤做多，周期顶时曾低至 0.6' +
-        (days > 30 ? '（币安仅保留近 30 天）' : '') + ((S.tlsrEst || S.glsrEst) ? '（当前连不上币安，为估算值）' : ''));
-      const series = [];
-      if (S.glsr && S.glsr.length > 1) series.push({ name: '散户多空账户比', color: cssVar('--series-ma1'), points: S.glsr.map(d => [d.t, d.ratio]) });
-      if (S.tlsr && S.tlsr.length > 1) series.push({ name: '大户持仓多空比', color: cssVar('--series-btc'), points: S.tlsr.map(d => [d.t, d.ratio]) });
-      if (!series.length) { Chart.empty(box, '多空比暂不可用'); return; }
-      Chart.line(box, { series, band: { from: 1.67, to: 2.53 }, baseline: 1, yFormat: v => F.num(v, 2), tipFormat: v => F.num(v, 2), xFormat: days <= 7 ? F.dayHour : F.day, tipTitle: F.dayHour });
-    }
+    const box = chartBox('sentChart'), days = S.days;
+    set('sent.title', '多空比：散户账户 vs 大户持仓（Binance）');
+    set('sent.sub', '灰带＝历次底部散户多空比区间 1.7–2.5；散户越高越拥挤做多，周期顶时曾低至 0.6' +
+      (days > 30 ? '（币安仅保留近 30 天）' : '') + ((S.tlsrEst || S.glsrEst) ? '（当前连不上币安，为估算值）' : ''));
+    const series = [];
+    if (S.glsr && S.glsr.length > 1) series.push({ name: '散户多空账户比', color: cssVar('--series-ma1'), points: S.glsr.map(d => [d.t, d.ratio]) });
+    if (S.tlsr && S.tlsr.length > 1) series.push({ name: '大户持仓多空比', color: cssVar('--series-btc'), points: S.tlsr.map(d => [d.t, d.ratio]) });
+    if (!series.length) { Chart.empty(box, '多空比暂不可用'); return; }
+    Chart.line(box, { series, band: { from: 1.67, to: 2.53 }, baseline: 1, yFormat: v => F.num(v, 2), tipFormat: v => F.num(v, 2), xFormat: days <= 7 ? F.dayHour : F.day, tipTitle: F.dayHour });
   }
 
   function renderGoldTrendChart() {
@@ -3099,7 +3062,7 @@ body.show-tables .data-table { display: block; }
       S.vix = { last: last[1], changePct: (last[1] / prev[1] - 1) * 100 };
       set('tk.vix', F.num(S.vix.last, 2)); setMiniDelta('tk.vixD', S.vix.changePct);
     }
-    renderSentChart(); renderGoldTrendChart();
+    renderGoldTrendChart();
   }
 
   async function loadHashrate() {
@@ -3134,17 +3097,15 @@ body.show-tables .data-table { display: block; }
     const tasks = [guard('tl', () => API.topTraderPosition('BTCUSDT', p, lim)), guard('gl', () => API.globalLongShort('BTCUSDT', p, lim))];
     if (!onlyDeriv) {
       tasks.push(
-        guard('fng', () => API.fng(91)),
-        guard('fh',  () => API.fundingHistory('BTCUSDT', 270)),
+        guard('fng', () => API.fng(2)),
         guard('ut',  () => API.cgChart('tether', 90)),
         guard('uc',  () => API.cgChart('usd-coin', 90))
       );
     }
-    const [tlsr, glsr, fng, fh, ut, uc] = await Promise.all(tasks);
+    const [tlsr, glsr, fng, ut, uc] = await Promise.all(tasks);
     if (tlsr && tlsr.length) { S.tlsr = tlsr; S.tlsrEst = !!tlsr.est; }
     if (glsr && glsr.length) { S.glsr = glsr; S.glsrEst = !!glsr.est; }
     if (fng && fng.length) S.fng = fng;
-    if (fh && fh.length) { S.fundingHist = fh; S.fundingHistEst = !!fh.est; }
     if (ut && uc && ut.length) {
       const m = new Map(uc.map(x => [new Date(x.t).toDateString(), x.v]));
       const pts = ut.map(x => [x.t, x.v + (m.get(new Date(x.t).toDateString()) || 0)]).filter(x => isFinite(x[1]));
@@ -3283,7 +3244,6 @@ body.show-tables .data-table { display: block; }
     segPick('#btcValRange',     'years',  v => { S.btcValYears = parseInt(v, 10) || 0; }, renderBtcValChart);
     segPick('#oiLongMetric',    'metric', v => { S.oiLongMetric = v; }, renderBtcOiChart);
     segPick('#oiLongRange',     'years',  v => { S.oiLongYears = parseInt(v, 10) || 0; }, renderBtcOiChart);
-    segPick('#sentMetric',      'metric', v => { S.sentMetric = v; }, renderSentChart);
     segPick('#goldTrendMetric', 'metric', v => { S.goldTrendMetric = v; }, renderGoldTrendChart);
     segPick('#goldTrendRange',  'years',  v => { S.goldTrendYears = parseInt(v, 10) || 0; }, renderGoldTrendChart);
     segPick('#cotMetric',       'metric', v => { S.cotMetric = v; }, renderCotChart);
